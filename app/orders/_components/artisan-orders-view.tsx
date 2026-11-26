@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { OrderView } from "@/lib/types";
 import { StatusBadge } from "./status-badge";
+import { OrderPhotosButton } from "./order-photos-button";
 
 export function ArtisanOrdersView({ orders }: { orders: OrderView[] }) {
   const [tab, setTab] = useState<"current" | "past">("current");
@@ -50,7 +51,15 @@ export function ArtisanOrdersView({ orders }: { orders: OrderView[] }) {
           <tbody>
             {visibleOrders.map((order) => (
               <tr key={order.orderNumber} className="border-t border-zinc-100 dark:border-zinc-800">
-                <td className="px-4 py-3 font-medium">SG-{order.orderNumber}</td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-1">
+                    <span className="whitespace-nowrap font-medium">SG-{order.orderNumber}</span>
+                    <OrderPhotosButton
+                      orderNumber={order.orderNumber}
+                      urls={order.items.flatMap((item) => item.photoUrls)}
+                    />
+                  </div>
+                </td>
                 <td className="px-4 py-3">
                   {new Date(order.createdAt).toLocaleDateString("en-IN", {
                     day: "2-digit",

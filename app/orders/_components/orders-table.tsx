@@ -22,6 +22,7 @@ import {
 import { ORDER_STATUSES, ORDER_STATUS_LABELS, ARTISAN_STAGE_LABELS, CITIES } from "@/lib/constants";
 import type { OrderView } from "@/lib/types";
 import { StatusBadge } from "./status-badge";
+import { OrderPhotosButton } from "./order-photos-button";
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -45,7 +46,12 @@ function buildColumns(artisanNameById: Map<string, string>) {
     id: "orderNumber",
     header: "Order #",
     sortFn: "alphanumeric",
-    cell: ({ getValue }) => <span className="font-medium">SG-{getValue()}</span>,
+    cell: ({ getValue, row }) => (
+      <div className="flex items-center gap-1">
+        <span className="whitespace-nowrap font-medium">SG-{getValue()}</span>
+        <OrderPhotosButton orderNumber={getValue()} urls={row.original.items.flatMap((item) => item.photoUrls)} />
+      </div>
+    ),
   }),
   helper.accessor((row) => row.customer.name, {
     id: "customerName",
