@@ -1,141 +1,175 @@
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/lib/models/order";
 import { toOrderView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
-import { ORDER_STATUS_LABELS } from "@/lib/constants";
 import type { OrderView } from "@/lib/types";
 import { PrintButton } from "../../_components/print-button";
+import { FitToHeight } from "../../_components/fit-to-height";
 import { AppHeader } from "@/app/_components/app-header";
 
-// Rendered twice per order (customer copy + showroom copy) so a single A4
-// printout can be torn in half and one part handed to the customer while the
-// showroom keeps the other. Print-only classes shrink text/spacing so both
-// copies fit on one page for a typical few-item order; `print:break-inside-avoid`
-// keeps a copy from being split across a page break if it doesn't.
-function OrderFormSheet({ order, copyLabel }: { order: OrderView; copyLabel: string }) {
+// Two identical copies (customer + showroom) on one A4 portrait sheet, so the
+// printout can be cut in half. The sheet is sized in mm on screen as well, so
+// the preview matches the printout.
+const PAGE_STYLE = `
+@page { size: A4 portrait; margin: 0; }
+@media print { html, body { height: auto !important; min-height: 0 !important; } }
+`;
+
+const SHOWROOM_ADDRESS = "183, Saifee Nagar Main Rd, Saifee Nagar, Indore, Madhya Pradesh 452014";
+const GSTIN = "23ATEPR3243D1Z2";
+
+const cell = "border border-zinc-300 px-[1.5mm] py-[1mm]";
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div className="print:break-inside-avoid print:text-[11px] print:leading-snug">
-      <div className="mb-6 flex items-start justify-between border-b border-zinc-300 pb-4 print:mb-2 print:pb-1">
-        <div>
-          <h1 className="text-2xl font-semibold text-brand print:text-base">Saifee Gold</h1>
-          <p className="text-sm text-zinc-500 print:text-[10px]">Order Form — {copyLabel}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-lg font-semibold print:text-sm">Order No. {order.orderNumber}</p>
-          <p className="text-sm text-zinc-500 print:text-[10px]">
-            Order Date:{" "}
-            {new Date(order.createdAt).toLocaleDateString("en-IN", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            })}
-          </p>
-          <p className="text-sm text-zinc-500 print:text-[10px]">
-            Delivery Date:{" "}
-            {new Date(order.deliveryDate).toLocaleDateString("en-IN", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            })}
-          </p>
-          <p className="text-sm text-zinc-500 print:text-[10px]">
-            {ORDER_STATUS_LABELS[order.status]} · {order.city}
-          </p>
-        </div>
-      </div>
+    <div className={className}>
+      <p className="text-[6.5pt] font-semibold uppercase tracking-wide text-zinc-500">{label}</p>
+      <p className="font-medium">{children}</p>
+    </div>
+  );
+}
 
-      <section className="mb-6 print:mb-2">
-        <h2 className="mb-2 text-sm font-semibold text-zinc-500 print:mb-0.5 print:text-[10px]">Customer</h2>
-        <p className="font-medium">{order.customer.name}</p>
-        <p className="text-sm">{order.customer.phone}</p>
-        <p className="text-sm">{order.customer.address}</p>
-      </section>
+function OrderFormSheet({ order, copyLabel }: { order: OrderView; copyLabel: string }) {
+  const advance = order.advancePayment;
 
-      <section className="mb-6 grid grid-cols-2 gap-4 text-sm print:mb-2 print:gap-2">
-        {order.rateStatus && (
+  return (
+    <FitToHeight className="min-h-0 flex-1 rounded-[1mm] border border-zinc-800">
+      <div className="flex flex-1 flex-col px-[4mm] py-[3mm] text-[8.5pt] leading-snug">
+        <header className="flex items-start justify-between gap-[4mm] border-b border-zinc-800 pb-[2mm]">
           <div>
-            <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500 print:mb-0.5">Gold rate (with GST)</h2>
-            <p>
-              {order.rateStatus}
-              {order.rateValue ? ` — ₹${order.rateValue}/g (${order.ratePurity})` : ""}
+            <Image
+              src="/logo.png"
+              alt="Saifee Gold — Jewellery Destination"
+              width={935}
+              height={267}
+              loading="eager"
+              className="h-[11mm] w-auto"
+            />
+            <p className="mt-[1mm] text-[7pt] text-zinc-600">{SHOWROOM_ADDRESS}</p>
+            <p className="text-[7pt] font-semibold">GSTIN: {GSTIN}</p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="inline-block rounded-full border border-zinc-800 px-[2.5mm] py-[0.5mm] text-[7pt] font-bold uppercase tracking-wider">
+              {copyLabel}
             </p>
+            <p className="mt-[1mm] text-[8pt] text-zinc-600">Order Form · {order.city}</p>
+            <p className="text-[12pt] font-bold leading-none">SG-{order.orderNumber}</p>
           </div>
-        )}
-        {order.labDetails && (
-          <div>
-            <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500 print:mb-0.5">Lab</h2>
-            <p>{order.labDetails}</p>
-          </div>
-        )}
-        {order.advancePayment && (
-          <div>
-            <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500 print:mb-0.5">Advance received</h2>
-            <p>
+        </header>
+
+        <section className="grid grid-cols-4 gap-x-[4mm] gap-y-[1.5mm] border-b border-zinc-300 py-[2mm]">
+          <Field label="Customer" className="col-span-2">
+            {order.customer.name}
+          </Field>
+          <Field label="Phone">{order.customer.phone}</Field>
+          <Field label="Order date">{formatDate(order.createdAt)}</Field>
+          <Field label="Address" className="col-span-3">
+            {order.customer.address}
+          </Field>
+          <Field label="Delivery date">
+            <span className="font-bold">{formatDate(order.deliveryDate)}</span>
+          </Field>
+          {order.rateStatus && (
+            <Field label="Gold rate (with GST)">
+              {order.rateStatus}
+              {order.rateValue ? ` · ₹${order.rateValue}/g (${order.ratePurity})` : ""}
+            </Field>
+          )}
+          {order.labDetails && <Field label="Lab">{order.labDetails}</Field>}
+          {advance && (
+            <Field label="Advance received" className="col-span-2">
               {[
-                order.advancePayment.cashAmount != null ? `₹${order.advancePayment.cashAmount} cash` : null,
-                order.advancePayment.upiAmount != null ? `₹${order.advancePayment.upiAmount} UPI` : null,
-                order.advancePayment.goldGrams != null ? `${order.advancePayment.goldGrams} g gold` : null,
+                advance.cashAmount != null ? `₹${advance.cashAmount} cash` : null,
+                advance.upiAmount != null ? `₹${advance.upiAmount} UPI` : null,
+                advance.goldGrams != null ? `${advance.goldGrams} g gold` : null,
               ]
                 .filter(Boolean)
                 .join(" + ")}{" "}
-              on{" "}
-              {new Date(order.advancePayment.date).toLocaleDateString("en-IN", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-              })}
-            </p>
-          </div>
-        )}
-        {order.signatureUrl && (
-          <div>
-            <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500 print:mb-0.5">Customer Signature</h2>
-            {/* Inline data: URL, not a remote image — next/image has nothing to optimize here */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={order.signatureUrl} alt="Customer signature" className="h-17.5 w-auto object-contain print:h-10" />
-          </div>
-        )}
-      </section>
+              on {formatDate(advance.date)}
+            </Field>
+          )}
+        </section>
 
-      <section>
-        <h2 className="mb-2 text-sm font-semibold text-zinc-500 print:mb-0.5 print:text-[10px]">Items</h2>
-        <div className="space-y-4 print:space-y-1">
-          {order.items.map((item, index) => (
-            <div key={index} className="flex gap-4 border border-zinc-300 p-4 text-sm print:gap-2 print:p-1.5">
-              {item.photoUrls.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {item.photoUrls.map((url, photoIndex) => (
-                    <Image
-                      key={photoIndex}
-                      src={url}
-                      alt={item.itemType}
-                      width={80}
-                      height={80}
-                      className="h-20 w-20 object-cover print:h-12 print:w-12"
-                    />
-                  ))}
-                </div>
+        <table className="mt-[2mm] w-full border-collapse text-left text-[8pt]">
+          <thead>
+            <tr className="bg-zinc-100 text-[6.5pt] uppercase tracking-wide text-zinc-600">
+              <th className={`${cell} w-[6mm]`}>#</th>
+              <th className={cell}>Item</th>
+              <th className={cell}>Metal</th>
+              <th className={cell}>Wt (g)</th>
+              <th className={cell}>Size</th>
+              <th className={cell}>Labour</th>
+              <th className={cell}>Design details</th>
+              <th className={`${cell} w-[48mm]`}>Photos</th>
+            </tr>
+          </thead>
+          <tbody>
+            {order.items.map((item, index) => (
+              <tr key={index} className="align-top">
+                <td className={cell}>{index + 1}</td>
+                <td className={`${cell} font-medium`}>{item.itemType}</td>
+                <td className={cell}>
+                  {item.metal} {item.purity}
+                </td>
+                <td className={cell}>{item.weightGrams}</td>
+                <td className={cell}>{item.size ? `${item.size}${item.sizeUnit ? ` ${item.sizeUnit}` : ""}` : "—"}</td>
+                <td className={cell}>
+                  {item.labourType
+                    ? item.labourType === "Percentage"
+                      ? `${item.labourValue}%`
+                      : `₹${item.labourValue}`
+                    : "—"}
+                </td>
+                <td className={cell}>{item.designDetails || "—"}</td>
+                <td className={cell}>
+                  {item.photoUrls.length > 0 ? (
+                    <div className="flex flex-wrap gap-[1mm]">
+                      {item.photoUrls.map((url, photoIndex) => (
+                        <Image
+                          key={photoIndex}
+                          src={url}
+                          alt={item.itemType}
+                          width={320}
+                          height={320}
+                          loading="eager"
+                          className="h-[22mm] w-[22mm] rounded-[0.5mm] object-cover"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <footer className="mt-auto flex items-end justify-between gap-[10mm] pt-[3mm]">
+          <div className="w-[55mm] text-center">
+            <div className="flex h-[11mm] items-end justify-center border-b border-zinc-800">
+              {order.signatureUrl && (
+                // Inline data: URL from the signature pad — nothing for next/image to optimize.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={order.signatureUrl} alt="Customer signature" className="max-h-full w-auto object-contain" />
               )}
-              <div className="flex-1">
-                <p className="font-medium">
-                  {index + 1}. {item.itemType} — {item.metal} {item.purity}
-                </p>
-                <p>
-                  {item.weightGrams} g
-                  {item.size && ` · Size ${item.size}${item.sizeUnit ? ` ${item.sizeUnit}` : ""}`}
-                </p>
-                {item.labourType && (
-                  <p>Labour: {item.labourType === "Percentage" ? `${item.labourValue}%` : `₹${item.labourValue}`}</p>
-                )}
-                {item.designDetails && <p className="mt-1">{item.designDetails}</p>}
-              </div>
             </div>
-          ))}
-        </div>
-      </section>
-    </div>
+            <p className="mt-[0.5mm] text-[7pt] text-zinc-600">Customer signature</p>
+          </div>
+          <div className="w-[55mm] text-center">
+            <div className="h-[11mm] border-b border-zinc-800" />
+            <p className="mt-[0.5mm] text-[7pt] text-zinc-600">For Saifee Gold</p>
+          </div>
+        </footer>
+      </div>
+    </FitToHeight>
   );
 }
 
@@ -160,21 +194,23 @@ export default async function OrderPrintPage({
 
   return (
     <div className="flex min-h-full flex-col">
+      <style>{PAGE_STYLE}</style>
       <AppHeader />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-6 pt-8 pb-24 sm:pb-8">
-        <div className="mb-6 flex items-center justify-between print:hidden">
+      <main className="flex-1 bg-zinc-100 px-4 pt-6 pb-24 sm:pb-8 print:bg-white print:p-0 dark:bg-zinc-900">
+        <div className="mx-auto mb-4 w-[210mm] max-w-full print:hidden">
           <PrintButton />
         </div>
-
-        <OrderFormSheet order={order} copyLabel="Customer Copy" />
-
-        <div className="my-8 flex items-center gap-3 text-xs text-zinc-400 print:my-3">
-          <span className="flex-1 border-t border-dashed border-zinc-400" />
-          <span>✂ Cut here</span>
-          <span className="flex-1 border-t border-dashed border-zinc-400" />
+        <div className="overflow-x-auto print:overflow-visible">
+          <div className="mx-auto flex h-[296mm] w-[210mm] flex-col overflow-hidden bg-white p-[8mm] text-black shadow-md [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none">
+            <OrderFormSheet order={order} copyLabel="Customer Copy" />
+            <div className="flex h-[6mm] shrink-0 items-center gap-[2mm] text-[7pt] text-zinc-400">
+              <span className="flex-1 border-t border-dashed border-zinc-400" />
+              ✂ Cut here
+              <span className="flex-1 border-t border-dashed border-zinc-400" />
+            </div>
+            <OrderFormSheet order={order} copyLabel="Showroom Copy" />
+          </div>
         </div>
-
-        <OrderFormSheet order={order} copyLabel="Showroom Copy" />
       </main>
     </div>
   );

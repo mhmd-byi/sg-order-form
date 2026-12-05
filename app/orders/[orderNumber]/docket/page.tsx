@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/lib/models/order";
@@ -68,7 +69,9 @@ export default async function OrderDocketPage({
 
         <div className="mb-6 flex items-start justify-between border-b border-zinc-300 pb-4">
           <div>
-            <h1 className="text-2xl font-semibold text-brand">Saifee Gold</h1>
+            <h1>
+              <Image src="/logo.png" alt="Saifee Gold" width={935} height={267} className="h-12 w-auto" />
+            </h1>
             <p className="text-sm text-zinc-500">Job worker slip</p>
           </div>
           <div className="text-right">

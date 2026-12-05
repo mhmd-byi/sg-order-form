@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { LogoutButton } from "./logout-button";
@@ -11,8 +12,8 @@ export async function AppHeader() {
   return (
     <>
       <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-4 print:hidden dark:border-zinc-800 dark:bg-zinc-950">
-        <Link href="/orders" className="text-lg font-semibold text-brand">
-          SG Order Form
+        <Link href="/orders">
+          <Image src="/logo.png" alt="Saifee Gold" width={935} height={267} className="h-9 w-auto" />
         </Link>
         <nav className="hidden items-center gap-4 text-sm sm:flex">
           <Link href="/orders" className="hover:underline">
