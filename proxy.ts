@@ -45,6 +45,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // logo.png must stay public: next/image fetches it server-side without the
-  // user's cookie, so gating it here breaks the logo everywhere.
-  matcher: ["/((?!login|api/auth|_next/static|_next/image|favicon.ico|logo.png).*)"],
+  // user's cookie, so gating it here breaks the logo everywhere. icon.png is
+  // the favicon, which the login page needs before anyone is signed in.
+  matcher: ["/((?!login|api/auth|_next/static|_next/image|icon.png|logo.png).*)"],
 };
