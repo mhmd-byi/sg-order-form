@@ -22,6 +22,7 @@ import {
 } from "@/lib/constants";
 import { orderCreateSchema } from "@/lib/validation/order";
 import { SignaturePad } from "../_components/signature-pad";
+import { compressVideo, MAX_VIDEO_SIZE_BYTES } from "./compress-video";
 
 interface ItemFormValue {
   id: string;
@@ -81,7 +82,10 @@ type MediaField = "videoUrl" | "voiceNoteUrl";
 export function NewOrderForm() {
   const router = useRouter();
   const [mediaStatus, setMediaStatus] = useState<Record<string, "compressing" | "uploading" | undefined>>({});
+  const [videoProgress, setVideoProgress] = useState<Record<string, number>>({});
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
+  // Compressing a large video can take a minute; saving meanwhile would drop it.
+  const isVideoBusy = Object.entries(mediaStatus).some(([key, status]) => key.endsWith(":videoUrl") && status);
 
   const createOrder = useMutation({
     mutationFn: async (payload: unknown) => {
@@ -174,9 +178,28 @@ export function NewOrderForm() {
     if (!file) return;
     const statusKey = `${item.id}:${field}`;
 
+    let fileToUpload = file;
+    if (field === "videoUrl" && file.size > MAX_VIDEO_SIZE_BYTES) {
+      setMediaStatus((prev) => ({ ...prev, [statusKey]: "compressing" }));
+      setVideoProgress((prev) => ({ ...prev, [statusKey]: 0 }));
+      try {
+        fileToUpload = await compressVideo(file, (progress) => {
+          const percent = Math.round(progress * 100);
+          setVideoProgress((prev) => (prev[statusKey] === percent ? prev : { ...prev, [statusKey]: percent }));
+        });
+      } catch {
+        // Unsupported on this device — falls through to the size check below.
+      }
+      if (fileToUpload.size > MAX_VIDEO_SIZE_BYTES) {
+        toast.error("Video is over 50 MB and couldn't be compressed enough. Please record a shorter video.");
+        setMediaStatus((prev) => ({ ...prev, [statusKey]: undefined }));
+        return;
+      }
+    }
+
     setMediaStatus((prev) => ({ ...prev, [statusKey]: "uploading" }));
     try {
-      const blob = await upload(`orders/${item.id}-${field}-${file.name}`, file, {
+      const blob = await upload(`orders/${item.id}-${field}-${fileToUpload.name}`, fileToUpload, {
         access: "public",
         handleUploadUrl: "/api/upload",
       });
@@ -737,6 +760,11 @@ export function NewOrderForm() {
                           />
                         </label>
                       </div>
+                      {mediaStatus[`${item.id}:videoUrl`] === "compressing" && (
+                        <p className="mt-1 text-xs text-zinc-500">
+                          Compressing video… {videoProgress[`${item.id}:videoUrl`] ?? 0}%
+                        </p>
+                      )}
                       {mediaStatus[`${item.id}:videoUrl`] === "uploading" && (
                         <p className="mt-1 text-xs text-zinc-500">Uploading…</p>
                       )}
@@ -790,10 +818,10 @@ export function NewOrderForm() {
         {(isSubmitting) => (
           <button
             type="submit"
-            disabled={isSubmitting || createOrder.isPending}
+            disabled={isSubmitting || createOrder.isPending || isVideoBusy}
             className="rounded-md bg-brand px-6 py-2.5 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {isSubmitting || createOrder.isPending ? "Creating…" : "Create order"}
+            {isSubmitting || createOrder.isPending ? "Creating…" : isVideoBusy ? "Processing video…" : "Create order"}
           </button>
         )}
       </form.Subscribe>

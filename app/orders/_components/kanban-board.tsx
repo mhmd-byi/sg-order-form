@@ -45,7 +45,10 @@ export function KanbanBoard({ initialOrders }: { initialOrders: OrderView[] }) {
     queryKey: ["orders"],
     queryFn: fetchOrders,
     initialData: initialOrders,
-    refetchInterval: 20000,
+    // Every refresh re-downloads the whole list, so keep it to once a minute —
+    // staleTime also stops switching back to the app from refetching sooner.
+    refetchInterval: 60_000,
+    staleTime: 60_000,
   });
 
   return (

@@ -8,7 +8,6 @@ import { getSession } from "@/lib/auth";
 import type { OrderView } from "@/lib/types";
 import { PrintButton } from "../../_components/print-button";
 import { FitToHeight } from "../../_components/fit-to-height";
-import { AppHeader } from "@/app/_components/app-header";
 
 // Two identical copies (customer + showroom) on one A4 portrait sheet, so the
 // printout can be cut in half. The sheet is sized in mm on screen as well, so
@@ -193,9 +192,8 @@ export default async function OrderPrintPage({
   const order = toOrderView(doc);
 
   return (
-    <div className="flex min-h-full flex-col">
+    <>
       <style>{PAGE_STYLE}</style>
-      <AppHeader />
       <main className="flex-1 bg-zinc-100 px-4 pt-6 pb-24 sm:pb-8 print:bg-white print:p-0 dark:bg-zinc-900">
         <div className="mx-auto mb-4 w-[210mm] max-w-full print:hidden">
           <PrintButton />
@@ -212,6 +210,6 @@ export default async function OrderPrintPage({
           </div>
         </div>
       </main>
-    </div>
+    </>
   );
 }

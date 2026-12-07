@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { OrderModel } from "@/lib/models/order";
+import { OrderModel, ORDER_LIST_PROJECTION } from "@/lib/models/order";
 import { getSession } from "@/lib/auth";
 import { getNextOrderNumber } from "@/lib/order-number";
 import { orderCreateSchema } from "@/lib/validation/order";
@@ -16,7 +16,7 @@ export async function GET() {
   }
 
   await connectDB();
-  const docs = await OrderModel.find().sort({ createdAt: -1 }).lean();
+  const docs = await OrderModel.find().select(ORDER_LIST_PROJECTION).sort({ createdAt: -1 }).lean();
   return NextResponse.json({ orders: docs.map(toOrderView) });
 }
 

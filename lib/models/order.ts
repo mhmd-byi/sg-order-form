@@ -88,4 +88,8 @@ const orderSchema = new Schema(
 
 export type OrderDoc = InferSchemaType<typeof orderSchema>;
 
+// Order lists never display the signature (a large inline image) or comments,
+// and both grow per order — leaving them out keeps the list light on mobile data.
+export const ORDER_LIST_PROJECTION = "-signatureUrl -comments";
+
 export const OrderModel = models.Order ?? model("Order", orderSchema);
