@@ -20,6 +20,8 @@ const PAGE_STYLE = `
 
 const SHOWROOM_ADDRESS = "183, Saifee Nagar Main Rd, Saifee Nagar, Indore, Madhya Pradesh 452014";
 const GSTIN = "23ATEPR3243D1Z2";
+const CONTACT_LANDLINE = "0731-4218352";
+const CONTACT_MOBILE = "+91 96445 15253";
 
 const cell = "border border-zinc-300 px-[1.5mm] py-[1mm]";
 
@@ -53,6 +55,9 @@ function OrderFormSheet({ order, copyLabel }: { order: OrderView; copyLabel: str
               className="h-[11mm] w-auto"
             />
             <p className="mt-[1mm] text-[7pt] text-zinc-600">{SHOWROOM_ADDRESS}</p>
+            <p className="text-[7pt] text-zinc-600">
+              Contact us: Landline {CONTACT_LANDLINE} · Mobile {CONTACT_MOBILE}
+            </p>
             <p className="text-[7pt] font-semibold">GSTIN: {GSTIN}</p>
           </div>
           <div className="shrink-0 text-right">
