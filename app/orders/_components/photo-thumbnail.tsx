@@ -37,8 +37,15 @@ export function PhotoThumbnail({
           onClick={() => setOpen(false)}
           className="fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/80 p-4"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={alt} className="max-h-full max-w-full rounded-md object-contain" />
+          {/* Screen-sized, optimized copy rather than the full original upload. */}
+          <Image
+            src={src}
+            alt={alt}
+            width={1200}
+            height={1200}
+            sizes="100vw"
+            className="h-auto max-h-full w-auto max-w-full rounded-md object-contain"
+          />
           <button
             type="button"
             onClick={() => setOpen(false)}

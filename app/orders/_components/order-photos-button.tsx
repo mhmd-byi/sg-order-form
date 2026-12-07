@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { Image as ImageIcon } from "lucide-react";
 
 export function OrderPhotosButton({ orderNumber, urls }: { orderNumber: number; urls: string[] }) {
@@ -44,12 +45,15 @@ export function OrderPhotosButton({ orderNumber, urls }: { orderNumber: number; 
           </button>
           <div className="flex min-h-full flex-col items-center justify-center gap-4 px-4 py-16">
             {urls.map((url, index) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
+              // Screen-sized, optimized copy rather than the full original upload.
+              <Image
                 key={index}
                 src={url}
                 alt={`Order SG-${orderNumber} photo ${index + 1}`}
-                className="max-h-[80vh] max-w-full rounded-md object-contain"
+                width={1200}
+                height={1200}
+                sizes="100vw"
+                className="h-auto max-h-[80vh] w-auto max-w-full rounded-md object-contain"
               />
             ))}
           </div>

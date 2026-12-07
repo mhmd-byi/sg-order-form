@@ -13,7 +13,8 @@ export async function AppHeader() {
     <>
       <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-4 print:hidden dark:border-zinc-800 dark:bg-zinc-950">
         <Link href="/orders">
-          <Image src="/logo.png" alt="Saifee Gold" width={935} height={267} className="h-9 w-auto" />
+          {/* width/height match the 36px display size so phones fetch a small copy, not the 935px original. */}
+          <Image src="/logo.png" alt="Saifee Gold" width={126} height={36} className="h-9 w-auto" />
         </Link>
         <nav className="hidden items-center gap-4 text-sm sm:flex">
           <Link href="/orders" className="hover:underline">
