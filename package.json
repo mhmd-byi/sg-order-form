@@ -14,6 +14,7 @@
     "@tanstack/react-router": "^1.170.38",
     "@tanstack/react-table": "^9.2.4",
     "@vercel/blob": "^2.8.0",
+    "@vercel/speed-insights": "^2.1.1",
     "bcryptjs": "^3.0.3",
     "browser-image-compression": "^2.0.2",
     "jose": "^6.2.12",

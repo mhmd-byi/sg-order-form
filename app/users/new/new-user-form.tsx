@@ -34,6 +34,8 @@ export function NewUserForm() {
     onSuccess: () => {
       toast.success("User created");
       router.push("/users");
+      // Clears pages kept on the phone (staleTimes) so the users list shows the new user.
+      router.refresh();
     },
     onError: (error: Error) => toast.error(error.message),
   });

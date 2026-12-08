@@ -6,7 +6,6 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { upload } from "@vercel/blob/client";
-import imageCompression from "browser-image-compression";
 import {
   ITEM_TYPES,
   METALS,
@@ -103,6 +102,8 @@ export function NewOrderForm() {
     onSuccess: (data) => {
       toast.success("Order created");
       router.push(`/orders/${data.order.orderNumber}`);
+      // Clears pages kept on the phone (staleTimes) so the orders list shows the new order.
+      router.refresh();
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -227,6 +228,9 @@ export function NewOrderForm() {
         if (file.size > MAX_PHOTO_SIZE_BYTES) {
           setMediaStatus((prev) => ({ ...prev, [statusKey]: "compressing" }));
           try {
+            // Loaded only when a photo needs compressing, so the New Order page
+            // itself downloads ~20 KB less.
+            const { default: imageCompression } = await import("browser-image-compression");
             fileToUpload = await imageCompression(file, {
               maxSizeMB: 1,
               maxWidthOrHeight: 1920,

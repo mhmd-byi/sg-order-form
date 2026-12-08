@@ -47,5 +47,7 @@ export const config = {
   // logo.png must stay public: next/image fetches it server-side without the
   // user's cookie, so gating it here breaks the logo everywhere. icon.png is
   // the favicon, which the login page needs before anyone is signed in.
-  matcher: ["/((?!login|api/auth|_next/static|_next/image|icon.png|logo.png).*)"],
+  // api/ is skipped because every route handler checks the session (and role)
+  // itself — running the proxy too only adds a server hop to each API call.
+  matcher: ["/((?!login|api/|_next/static|_next/image|icon.png|logo.png).*)"],
 };

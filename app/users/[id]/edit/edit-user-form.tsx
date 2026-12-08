@@ -49,6 +49,8 @@ export function EditUserForm({ userId, initialValues }: { userId: string; initia
     onSuccess: () => {
       toast.success("User updated");
       router.push("/users");
+      // Clears pages kept on the phone (staleTimes) so the users list shows the change.
+      router.refresh();
     },
     onError: (error: Error) => toast.error(error.message),
   });
