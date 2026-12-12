@@ -12,13 +12,14 @@ export const ITEM_TYPES = [
 ] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
-export const METALS = ["Gold", "Silver", "Platinum"] as const;
+export const METALS = ["Gold", "Silver", "Platinum", "Silver + Gold"] as const;
 export type Metal = (typeof METALS)[number];
 
 export const PURITY_SUGGESTIONS: Record<Metal, string[]> = {
   Gold: ["24K", "23K", "22K", "21K", "20K", "18K", "14K"],
   Silver: ["999", "925"],
   Platinum: ["950"],
+  "Silver + Gold": ["Others"],
 };
 
 export const ORDER_STATUSES = ["Pending", "InProgress", "Ready", "Delivered"] as const;
