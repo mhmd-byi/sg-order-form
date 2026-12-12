@@ -12,6 +12,7 @@ import { AssignArtisanButton } from "../_components/assign-artisan-button";
 import { CommentSection } from "../_components/comment-section";
 import { PhotoThumbnail } from "../_components/photo-thumbnail";
 import { AudioPlayer } from "../_components/audio-player";
+import { DeleteOrderButton } from "../_components/delete-order-button";
 
 export default async function OrderDetailPage({
   params,
@@ -109,6 +110,17 @@ export default async function OrderDetailPage({
         >
           Print order form
         </Link>
+        {session?.role === "admin" && (
+          <>
+            <Link
+              href={`/orders/${order.orderNumber}/edit`}
+              className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
+            >
+              Edit
+            </Link>
+            <DeleteOrderButton orderNumber={order.orderNumber} />
+          </>
+        )}
       </div>
 
       <section className="mb-8 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">

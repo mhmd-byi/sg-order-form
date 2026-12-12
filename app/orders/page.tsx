@@ -35,7 +35,7 @@ export default async function OrdersPage() {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-8 pb-24 sm:pb-8">
       <h1 className="mb-6 text-xl font-semibold">Orders</h1>
-      <OrdersView orders={docs.map(toOrderView)} artisans={artisans} />
+      <OrdersView orders={docs.map(toOrderView)} artisans={artisans} isAdmin={session?.role === "admin"} />
     </main>
   );
 }

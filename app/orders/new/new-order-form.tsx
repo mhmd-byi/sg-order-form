@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useForm } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { upload } from "@vercel/blob/client";
@@ -20,6 +20,7 @@ import {
   type RateStatus,
 } from "@/lib/constants";
 import { orderCreateSchema } from "@/lib/validation/order";
+import type { OrderView } from "@/lib/types";
 import { SignaturePad } from "../_components/signature-pad";
 import { compressVideo, MAX_VIDEO_SIZE_BYTES } from "./compress-video";
 
@@ -71,6 +72,33 @@ function createEmptyItem(): ItemFormValue {
   };
 }
 
+// Empty form for a new order, or the saved order's values when editing.
+function toFormValues(order?: OrderView): OrderFormValues {
+  const advance = order?.advancePayment;
+  return {
+    customer: order?.customer ?? { name: "", phone: "", address: "" },
+    items: order
+      ? order.items.map((item) => ({
+          ...item,
+          id: crypto.randomUUID(),
+          sizeUnit: item.sizeUnit ?? "",
+          labourType: item.labourType ?? "None",
+          labourValue: item.labourValue ?? "",
+        }))
+      : [createEmptyItem()],
+    // Date inputs want YYYY-MM-DD.
+    deliveryDate: order?.deliveryDate.slice(0, 10) ?? "",
+    labDetails: order?.labDetails ?? "",
+    rateStatus: order?.rateStatus ?? "Unfixed",
+    rateValue: order?.rateValue ?? "",
+    ratePurity: order?.ratePurity ?? "22K",
+    advanceCash: advance?.cashAmount ?? "",
+    advanceUpi: advance?.upiAmount ?? "",
+    advanceGold: advance?.goldGrams ?? "",
+    advanceDate: advance?.date.slice(0, 10) ?? "",
+  };
+}
+
 const MAX_PHOTO_SIZE_BYTES = 1024 * 1024; // 1MB
 
 const inputClass =
@@ -78,51 +106,45 @@ const inputClass =
 
 type MediaField = "videoUrl" | "voiceNoteUrl";
 
-export function NewOrderForm() {
+// Creates a new order, or edits the given one.
+export function OrderForm({ order }: { order?: OrderView }) {
   const router = useRouter();
-  const [mediaStatus, setMediaStatus] = useState<Record<string, "compressing" | "uploading" | undefined>>({});
+  const queryClient = useQueryClient();
+  // Built once, so the items keep the same ids across re-renders.
+  const [defaultValues] = useState(() => toFormValues(order));
+  const [mediaStatus,setMediaStatus] = useState<Record<string, "compressing" | "uploading" | undefined>>({});
   const [videoProgress, setVideoProgress] = useState<Record<string, number>>({});
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
   // Compressing a large video can take a minute; saving meanwhile would drop it.
   const isVideoBusy = Object.entries(mediaStatus).some(([key, status]) => key.endsWith(":videoUrl") && status);
 
-  const createOrder = useMutation({
+  const saveOrder = useMutation({
     mutationFn: async (payload: unknown) => {
-      const response = await fetch("/api/orders", {
-        method: "POST",
+      const response = await fetch(order ? `/api/orders/${order.orderNumber}` : "/api/orders", {
+        method: order ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error ?? "Failed to create order");
+        throw new Error(data.error ?? (order ? "Failed to save order" : "Failed to create order"));
       }
       return response.json();
     },
     onSuccess: (data) => {
-      toast.success("Order created");
-      router.push(`/orders/${data.order.orderNumber}`);
-      // Clears pages kept on the phone (staleTimes) so the orders list shows the new order.
+      toast.success(order ? "Order updated" : "Order created");
+      queryClient.removeQueries({ queryKey: ["orders"] });
+      // After an edit, "back" shouldn't return to the edit form.
+      router[order ? "replace" : "push"](`/orders/${data.order.orderNumber}`);
+      // Clears pages kept on the phone (staleTimes) so they show the saved order.
       router.refresh();
     },
     onError: (error: Error) => toast.error(error.message),
   });
 
   const form = useForm({
-    defaultValues: {
-      customer: { name: "", phone: "", address: "" },
-      items: [createEmptyItem()],
-      deliveryDate: "",
-      labDetails: "",
-      rateStatus: "Unfixed",
-      rateValue: "",
-      ratePurity: "22K",
-      advanceCash: "",
-      advanceUpi: "",
-      advanceGold: "",
-      advanceDate: "",
-    } as OrderFormValues,
-    onSubmit: async ({ value }) => {
+    defaultValues,
+    onSubmit:async ({ value }) => {
       const payload = {
         customer: value.customer,
         items: value.items.map((item) => ({
@@ -166,7 +188,7 @@ export function NewOrderForm() {
         toast.error(parsed.error.issues[0]?.message ?? "Please check the form");
         return;
       }
-      await createOrder.mutateAsync(parsed.data);
+      await saveOrder.mutateAsync(parsed.data);
     },
   });
 
@@ -815,6 +837,13 @@ export function NewOrderForm() {
 
       <section className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
         <h2 className="mb-4 text-sm font-semibold text-zinc-500">Customer Signature</h2>
+        {order?.signatureUrl && (
+          <div className="mb-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={order.signatureUrl} alt="Saved signature" className="h-16 rounded-md bg-white" />
+            <p className="mt-1 text-xs text-zinc-500">Saved signature. Draw below only to replace it.</p>
+          </div>
+        )}
         <SignaturePad onChange={setSignatureDataUrl} />
       </section>
 
@@ -822,10 +851,18 @@ export function NewOrderForm() {
         {(isSubmitting) => (
           <button
             type="submit"
-            disabled={isSubmitting || createOrder.isPending || isVideoBusy}
+            disabled={isSubmitting || saveOrder.isPending || isVideoBusy}
             className="rounded-md bg-brand px-6 py-2.5 text-sm font-medium text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {isSubmitting || createOrder.isPending ? "Creating…" : isVideoBusy ? "Processing video…" : "Create order"}
+            {isSubmitting || saveOrder.isPending
+              ? order
+                ? "Saving…"
+                : "Creating…"
+              : isVideoBusy
+                ? "Processing video…"
+                : order
+                  ? "Save changes"
+                  : "Create order"}
           </button>
         )}
       </form.Subscribe>

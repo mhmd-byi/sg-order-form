@@ -1,4 +1,4 @@
-import { Schema, model, models, type InferSchemaType } from "mongoose";
+import { Schema, model, models, type InferSchemaType, type Query } from "mongoose";
 import {
   ITEM_TYPES,
   METALS,
@@ -82,9 +82,19 @@ const orderSchema = new Schema(
     dispatchedByName: { type: String, trim: true },
     comments: { type: [orderCommentSchema], default: [] },
     createdBy: { type: Schema.Types.ObjectId, ref: "Staff", required: true },
+    // Soft delete: a deleted order stays in the database but is hidden everywhere.
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: Schema.Types.ObjectId, ref: "Staff" },
   },
   { timestamps: true },
 );
+
+// Every find, findOne and findOneAndUpdate skips deleted orders, so no screen or
+// API can show or change one by accident. (null also matches older orders that
+// have no deletedAt field.)
+orderSchema.pre<Query<unknown, unknown>>(/^find/, function () {
+  this.where({ deletedAt: null });
+});
 
 export type OrderDoc = InferSchemaType<typeof orderSchema>;
 

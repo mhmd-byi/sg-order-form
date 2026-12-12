@@ -23,6 +23,7 @@ import { ORDER_STATUSES, ORDER_STATUS_LABELS, ARTISAN_STAGE_LABELS, CITIES } fro
 import type { OrderView } from "@/lib/types";
 import { StatusBadge } from "./status-badge";
 import { OrderPhotosButton } from "./order-photos-button";
+import { DeleteOrderButton } from "./delete-order-button";
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -40,7 +41,7 @@ const helper = createColumnHelper<typeof features, OrderView>();
 
 const GLOBAL_FILTER_COLUMNS = new Set(["orderNumber", "customerName", "customerPhone", "itemsSummary"]);
 
-function buildColumns(artisanNameById: Map<string, string>) {
+function buildColumns(artisanNameById: Map<string, string>, isAdmin: boolean) {
   return helper.columns([
   helper.accessor((row) => row.orderNumber, {
     id: "orderNumber",
@@ -121,9 +122,19 @@ function buildColumns(artisanNameById: Map<string, string>) {
     id: "actions",
     header: "",
     cell: ({ row }) => (
-      <Link href={`/orders/${row.original.orderNumber}`} className="text-brand hover:underline">
-        View
-      </Link>
+      <div className="flex items-center gap-3">
+        <Link href={`/orders/${row.original.orderNumber}`} className="text-brand hover:underline">
+          View
+        </Link>
+        {isAdmin && (
+          <>
+            <Link href={`/orders/${row.original.orderNumber}/edit`} className="text-brand hover:underline">
+              Edit
+            </Link>
+            <DeleteOrderButton orderNumber={row.original.orderNumber} variant="link" />
+          </>
+        )}
+      </div>
     ),
   }),
   ]);
@@ -132,9 +143,11 @@ function buildColumns(artisanNameById: Map<string, string>) {
 export function OrdersTable({
   orders,
   artisans,
+  isAdmin,
 }: {
   orders: OrderView[];
   artisans: { id: string; name: string }[];
+  isAdmin: boolean;
 }) {
   const [globalFilter, setGlobalFilter] = useState("");
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -144,7 +157,7 @@ export function OrdersTable({
   const artisanFilter = (columnFilters.find((f) => f.id === "assignedArtisan")?.value as string) ?? "";
 
   const artisanNameById = useMemo(() => new Map(artisans.map((a) => [a.id, a.name])), [artisans]);
-  const columns = useMemo(() => buildColumns(artisanNameById), [artisanNameById]);
+  const columns = useMemo(() => buildColumns(artisanNameById, isAdmin), [artisanNameById, isAdmin]);
 
   function setColumnFilter(id: string, value: string) {
     setColumnFilters((prev) => {

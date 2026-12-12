@@ -8,9 +8,11 @@ import { KanbanBoard } from "./kanban-board";
 export function OrdersView({
   orders,
   artisans,
+  isAdmin,
 }: {
   orders: OrderView[];
   artisans: { id: string; name: string }[];
+  isAdmin: boolean;
 }) {
   const [view, setView] = useState<"table" | "board">("table");
 
@@ -33,7 +35,7 @@ export function OrdersView({
         ))}
       </div>
       {view === "table" ? (
-        <OrdersTable orders={orders} artisans={artisans} />
+        <OrdersTable orders={orders} artisans={artisans} isAdmin={isAdmin} />
       ) : (
         <KanbanBoard initialOrders={orders} />
       )}
