@@ -12,6 +12,7 @@ import {
   type ItemType,
   type Metal,
 } from "@/lib/constants";
+import { SignaturePad } from "@/app/orders/_components/signature-pad";
 import { repairCreateSchema } from "@/lib/validation/repair";
 import type { RepairView } from "@/lib/types";
 
@@ -64,6 +65,7 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
   const [defaultValues] = useState(() => toFormValues(repair));
   const [photoUrls, setPhotoUrls] = useState<string[]>(repair?.photoUrls ?? []);
   const [voiceNoteUrl, setVoiceNoteUrl] = useState<string | undefined>(repair?.voiceNoteUrl);
+  const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
   const [photoStatus, setPhotoStatus] = useState<MediaStatus>();
   const [voiceStatus, setVoiceStatus] = useState<MediaStatus>();
   // Saving while a file is still compressing or uploading would drop it.
@@ -104,6 +106,7 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
         repairDetails: value.repairDetails,
         photoUrls,
         voiceNoteUrl,
+        signatureUrl: signatureDataUrl ?? undefined,
         deliveryDate: value.deliveryDate,
         labDetails: value.labDetails,
         advancePayment:
@@ -486,6 +489,18 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
             )}
           </div>
         </div>
+      </section>
+
+      <section className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
+        <h2 className="mb-4 text-sm font-semibold text-zinc-500">Customer Signature</h2>
+        {repair?.signatureUrl && (
+          <div className="mb-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={repair.signatureUrl} alt="Saved signature" className="h-16 rounded-md bg-white" />
+            <p className="mt-1 text-xs text-zinc-500">Saved signature. Draw below only to replace it.</p>
+          </div>
+        )}
+        <SignaturePad onChange={setSignatureDataUrl} />
       </section>
 
       <form.Subscribe selector={(state) => state.isSubmitting}>

@@ -72,7 +72,7 @@ function RepairFormSheet({ repair, copyLabel }: { repair: RepairView; copyLabel:
         </tbody>
       </table>
 
-      <PrintFooter />
+      <PrintFooter signatureUrl={repair.signatureUrl} />
     </PrintCopy>
   );
 }

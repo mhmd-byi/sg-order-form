@@ -64,6 +64,10 @@ export async function PUT(
     voiceNoteUrl: parsed.data.voiceNoteUrl,
     advancePayment: parsed.data.advancePayment,
   });
+  // The signature pad starts empty, so keep the original unless a new one was drawn.
+  if (parsed.data.signatureUrl) {
+    repair.signatureUrl = parsed.data.signatureUrl;
+  }
   await repair.save();
 
   return NextResponse.json({ repair });

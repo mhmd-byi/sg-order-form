@@ -57,6 +57,7 @@ export interface RepairView {
   labDetails: string;
   advancePayment?: AdvancePaymentView;
   city: City;
+  signatureUrl?: string;
   assignedHandler?: string;
   handlerStage?: HandlerStage;
   assignedArtisan?: string;

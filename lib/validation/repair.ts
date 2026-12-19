@@ -17,6 +17,8 @@ export const repairCreateSchema = z.object({
   deliveryDate: z.coerce.date("Delivery date is required"),
   labDetails: z.string().optional().default(""),
   advancePayment: advancePaymentSchema.optional(),
+  // A data: URL (inline PNG from the signature pad), not an http(s) URL.
+  signatureUrl: z.string().min(1).optional(),
 });
 
 export type RepairCreateInput = z.infer<typeof repairCreateSchema>;

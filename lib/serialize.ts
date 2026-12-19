@@ -131,6 +131,7 @@ interface RepairDocLike {
   labDetails?: string | null;
   advancePayment?: OrderDocLike["advancePayment"];
   city: City;
+  signatureUrl?: string | null;
   assignedHandler?: { toString(): string } | null;
   handlerStage?: HandlerStage | null;
   assignedArtisan?: { toString(): string } | null;
@@ -158,6 +159,7 @@ export function toRepairView(doc: RepairDocLike): RepairView {
     labDetails: doc.labDetails ?? "",
     advancePayment: toAdvancePaymentView(doc.advancePayment),
     city: doc.city,
+    signatureUrl: doc.signatureUrl ?? undefined,
     assignedHandler: doc.assignedHandler ? doc.assignedHandler.toString() : undefined,
     handlerStage: doc.handlerStage ?? undefined,
     assignedArtisan: doc.assignedArtisan ? doc.assignedArtisan.toString() : undefined,

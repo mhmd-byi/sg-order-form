@@ -25,6 +25,8 @@ const repairSchema = new Schema(
     repairDetails: { type: String, required: true, trim: true },
     photoUrls: { type: [String], default: [] },
     voiceNoteUrl: { type: String },
+    // The customer's drawn signature, as an inline data: URL (see the order model).
+    signatureUrl: { type: String },
     deliveryDate: { type: Date, required: true },
     labDetails: { type: String, trim: true, default: "" },
     advancePayment: {
@@ -58,7 +60,8 @@ repairSchema.pre<Query<unknown, unknown>>(/^find/, function () {
 
 export type RepairDoc = InferSchemaType<typeof repairSchema>;
 
-// Lists never show comments, which grow per repair — see ORDER_LIST_PROJECTION.
-export const REPAIR_LIST_PROJECTION = "-comments";
+// Lists never show the signature (a large inline image) or comments, which grow
+// per repair — see ORDER_LIST_PROJECTION.
+export const REPAIR_LIST_PROJECTION = "-signatureUrl -comments";
 
 export const RepairModel = models.Repair ?? model("Repair", repairSchema);
