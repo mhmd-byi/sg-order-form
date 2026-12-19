@@ -37,14 +37,7 @@ function RepairFormSheet({ repair, copyLabel }: { repair: RepairView; copyLabel:
         {repair.labDetails && <Field label="Lab">{repair.labDetails}</Field>}
         {advance && (
           <Field label="Advance received" className="col-span-2">
-            {[
-              advance.cashAmount != null ? `₹${advance.cashAmount} cash` : null,
-              advance.upiAmount != null ? `₹${advance.upiAmount} UPI` : null,
-              advance.goldGrams != null ? `${advance.goldGrams} g gold` : null,
-            ]
-              .filter(Boolean)
-              .join(" + ")}{" "}
-            on {formatDate(advance.date)}
+            ₹{advance.amount} on {formatDate(advance.date)}
           </Field>
         )}
       </section>

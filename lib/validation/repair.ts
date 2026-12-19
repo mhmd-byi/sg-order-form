@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { ITEM_TYPES, METALS, HANDLER_STAGES } from "../constants";
-import { advancePaymentSchema } from "./order";
+
+const repairAdvanceSchema = z.object({
+  amount: z.coerce.number().positive("Advance amount must be greater than 0"),
+  date: z.coerce.date("Enter the advance date"),
+});
 
 export const repairCreateSchema = z.object({
   customer: z.object({
@@ -16,7 +20,7 @@ export const repairCreateSchema = z.object({
   voiceNoteUrl: z.url().optional(),
   deliveryDate: z.coerce.date("Delivery date is required"),
   labDetails: z.string().optional().default(""),
-  advancePayment: advancePaymentSchema.optional(),
+  advancePayment: repairAdvanceSchema.optional(),
   // A data: URL (inline PNG from the signature pad), not an http(s) URL.
   signatureUrl: z.string().min(1).optional(),
 });

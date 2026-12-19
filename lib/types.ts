@@ -42,6 +42,12 @@ export interface AdvancePaymentView {
   date: string;
 }
 
+// A repair takes a single advance amount, unlike an order.
+export interface RepairAdvanceView {
+  amount: number;
+  date: string;
+}
+
 export interface RepairView {
   repairNumber: number;
   customer: { name: string; phone: string; address: string };
@@ -55,7 +61,7 @@ export interface RepairView {
   createdAt: string;
   deliveryDate: string;
   labDetails: string;
-  advancePayment?: AdvancePaymentView;
+  advancePayment?: RepairAdvanceView;
   city: City;
   signatureUrl?: string;
   assignedHandler?: string;

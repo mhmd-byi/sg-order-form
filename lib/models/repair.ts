@@ -29,10 +29,9 @@ const repairSchema = new Schema(
     signatureUrl: { type: String },
     deliveryDate: { type: Date, required: true },
     labDetails: { type: String, trim: true, default: "" },
+    // One advance amount in rupees, and when it was received.
     advancePayment: {
-      cashAmount: { type: Number, min: 0 },
-      upiAmount: { type: Number, min: 0 },
-      goldGrams: { type: Number, min: 0 },
+      amount: { type: Number, min: 0 },
       date: { type: Date },
     },
     city: { type: String, enum: CITIES, required: true },

@@ -129,7 +129,7 @@ interface RepairDocLike {
   createdAt: Date | string;
   deliveryDate: Date | string;
   labDetails?: string | null;
-  advancePayment?: OrderDocLike["advancePayment"];
+  advancePayment?: { amount?: number | null; date?: Date | string | null } | null;
   city: City;
   signatureUrl?: string | null;
   assignedHandler?: { toString(): string } | null;
@@ -157,7 +157,10 @@ export function toRepairView(doc: RepairDocLike): RepairView {
     createdAt: new Date(doc.createdAt).toISOString(),
     deliveryDate: new Date(doc.deliveryDate).toISOString(),
     labDetails: doc.labDetails ?? "",
-    advancePayment: toAdvancePaymentView(doc.advancePayment),
+    advancePayment:
+      doc.advancePayment?.amount != null && doc.advancePayment.date != null
+        ? { amount: doc.advancePayment.amount, date: new Date(doc.advancePayment.date).toISOString() }
+        : undefined,
     city: doc.city,
     signatureUrl: doc.signatureUrl ?? undefined,
     assignedHandler: doc.assignedHandler ? doc.assignedHandler.toString() : undefined,

@@ -196,14 +196,7 @@ export default async function RepairDetailPage({
           <div>
             <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500">Advance received</h2>
             <p>
-              {[
-                repair.advancePayment.cashAmount != null ? `₹${repair.advancePayment.cashAmount} cash` : null,
-                repair.advancePayment.upiAmount != null ? `₹${repair.advancePayment.upiAmount} UPI` : null,
-                repair.advancePayment.goldGrams != null ? `${repair.advancePayment.goldGrams} g gold` : null,
-              ]
-                .filter(Boolean)
-                .join(" + ")}{" "}
-              on{" "}
+              ₹{repair.advancePayment.amount} on{" "}
               {new Date(repair.advancePayment.date).toLocaleDateString("en-IN", {
                 day: "2-digit",
                 month: "short",

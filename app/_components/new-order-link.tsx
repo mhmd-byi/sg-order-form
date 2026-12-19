@@ -9,8 +9,11 @@ export function NewOrderLink() {
   const inRepairs = pathname === "/repairs" || pathname.startsWith("/repairs/");
 
   return (
-    <Link href={inRepairs ? "/repairs/new" : "/orders/new"} className="hover:underline">
-      {inRepairs ? "New Repair Order" : "New Order"}
+    <Link
+      href={inRepairs ? "/repairs/new" : "/orders/new"}
+      className="hover:underline"
+    >
+      {inRepairs ? "New Repair" : "New Order"}
     </Link>
   );
 }

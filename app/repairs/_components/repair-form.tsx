@@ -24,9 +24,7 @@ interface RepairFormValues {
   repairDetails: string;
   deliveryDate: string;
   labDetails: string;
-  advanceCash: number | "";
-  advanceUpi: number | "";
-  advanceGold: number | "";
+  advanceAmount: number | "";
   advanceDate: string;
 }
 
@@ -42,9 +40,7 @@ function toFormValues(repair?: RepairView): RepairFormValues {
     // Date inputs want YYYY-MM-DD.
     deliveryDate: repair?.deliveryDate.slice(0, 10) ?? "",
     labDetails: repair?.labDetails ?? "",
-    advanceCash: advance?.cashAmount ?? "",
-    advanceUpi: advance?.upiAmount ?? "",
-    advanceGold: advance?.goldGrams ?? "",
+    advanceAmount: advance?.amount ?? "",
     advanceDate: advance?.date.slice(0, 10) ?? "",
   };
 }
@@ -109,15 +105,10 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
         signatureUrl: signatureDataUrl ?? undefined,
         deliveryDate: value.deliveryDate,
         labDetails: value.labDetails,
+        // An amount without a date fails validation ("Enter the advance date"),
+        // rather than the advance silently going missing.
         advancePayment:
-          (value.advanceCash !== "" || value.advanceUpi !== "" || value.advanceGold !== "") && value.advanceDate
-            ? {
-                cashAmount: value.advanceCash === "" ? undefined : value.advanceCash,
-                upiAmount: value.advanceUpi === "" ? undefined : value.advanceUpi,
-                goldGrams: value.advanceGold === "" ? undefined : value.advanceGold,
-                date: value.advanceDate,
-              }
-            : undefined,
+          value.advanceAmount !== "" ? { amount: value.advanceAmount, date: value.advanceDate } : undefined,
       };
       const parsed = repairCreateSchema.safeParse(payload);
       if (!parsed.success) {
@@ -272,44 +263,10 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
               </div>
             )}
           </form.Field>
-          <form.Field name="advanceCash">
+          <form.Field name="advanceAmount">
             {(field) => (
               <div>
-                <label className="mb-1 block text-sm font-medium">Advance cash (₹)</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value === "" ? "" : Number(e.target.value))}
-                  onBlur={field.handleBlur}
-                  placeholder="Optional"
-                  className={inputClass}
-                />
-              </div>
-            )}
-          </form.Field>
-          <form.Field name="advanceUpi">
-            {(field) => (
-              <div>
-                <label className="mb-1 block text-sm font-medium">Advance UPI (₹)</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value === "" ? "" : Number(e.target.value))}
-                  onBlur={field.handleBlur}
-                  placeholder="Optional"
-                  className={inputClass}
-                />
-              </div>
-            )}
-          </form.Field>
-          <form.Field name="advanceGold">
-            {(field) => (
-              <div>
-                <label className="mb-1 block text-sm font-medium">Advance gold (grams)</label>
+                <label className="mb-1 block text-sm font-medium">Advance amount (₹)</label>
                 <input
                   type="number"
                   min="0"
