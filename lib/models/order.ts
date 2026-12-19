@@ -33,7 +33,7 @@ const orderItemSchema = new Schema(
   { _id: false },
 );
 
-const orderCommentSchema = new Schema(
+export const orderCommentSchema = new Schema(
   {
     authorId: { type: Schema.Types.ObjectId, ref: "Staff", required: true },
     authorName: { type: String, required: true },

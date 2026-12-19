@@ -6,13 +6,17 @@ import { ClipboardList, CirclePlus, Users } from "lucide-react";
 
 const ORDERS_NAV_ITEM = { href: "/orders", label: "Orders", icon: ClipboardList };
 const NEW_ORDER_NAV_ITEM = { href: "/orders/new", label: "New Order", icon: CirclePlus };
+// Shorter than the header's "New Repair Order" so the label fits on a phone.
+const NEW_REPAIR_NAV_ITEM = { href: "/repairs/new", label: "New Repair", icon: CirclePlus };
 const ADMIN_NAV_ITEM = { href: "/users", label: "Users", icon: Users };
 
 export function BottomNav({ isAdmin, canCreateOrders }: { isAdmin: boolean; canCreateOrders: boolean }) {
   const pathname = usePathname();
+  // The "new" item follows whichever tab is active.
+  const inRepairs = pathname === "/repairs" || pathname.startsWith("/repairs/");
   const items = [
     ORDERS_NAV_ITEM,
-    ...(canCreateOrders ? [NEW_ORDER_NAV_ITEM] : []),
+    ...(canCreateOrders ? [inRepairs ? NEW_REPAIR_NAV_ITEM : NEW_ORDER_NAV_ITEM] : []),
     ...(isAdmin ? [ADMIN_NAV_ITEM] : []),
   ];
 

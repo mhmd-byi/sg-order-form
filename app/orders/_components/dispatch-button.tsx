@@ -5,11 +5,13 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { DISPATCH_METHODS, type DispatchMethod } from "@/lib/constants";
+import { JOB_KINDS, type JobKind } from "@/lib/job-kind";
 
 const inputClass =
   "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900";
 
-export function DispatchButton({ orderNumber }: { orderNumber: number }) {
+// `orderNumber` is the order's number, or the repair's when kind is "repair".
+export function DispatchButton({ orderNumber, kind = "order" }: { orderNumber: number; kind?: JobKind }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [method, setMethod] = useState<DispatchMethod>("Self");
@@ -17,7 +19,7 @@ export function DispatchButton({ orderNumber }: { orderNumber: number }) {
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch(`/api/orders/${orderNumber}`, {
+      const response = await fetch(`${JOB_KINDS[kind].apiPath}/${orderNumber}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

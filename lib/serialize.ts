@@ -10,7 +10,7 @@ import type {
   DispatchMethod,
   StaffRole,
 } from "./constants";
-import type { OrderView } from "./types";
+import type { OrderView, RepairView } from "./types";
 
 interface OrderDocLike {
   orderNumber: number;
@@ -103,6 +103,60 @@ export function toOrderView(doc: OrderDocLike): OrderView {
     dispatchMethod: doc.dispatchMethod ?? undefined,
     dispatchedByName: doc.dispatchedByName ?? undefined,
     signatureUrl: doc.signatureUrl ?? undefined,
+    comments: (doc.comments ?? []).map((comment) => ({
+      authorName: comment.authorName,
+      authorRole: comment.authorRole,
+      text: comment.text ?? undefined,
+      voiceNoteUrl: comment.voiceNoteUrl ?? undefined,
+      createdAt: new Date(comment.createdAt).toISOString(),
+    })),
+  };
+}
+
+interface RepairDocLike {
+  repairNumber: number;
+  customer: { name: string; phone: string; address?: string | null };
+  itemType: ItemType;
+  metal: Metal;
+  weightGrams?: number | null;
+  repairDetails: string;
+  photoUrls?: string[] | null;
+  videoUrl?: string | null;
+  voiceNoteUrl?: string | null;
+  status?: OrderStatus | null;
+  createdAt: Date | string;
+  deliveryDate: Date | string;
+  city: City;
+  assignedArtisan?: { toString(): string } | null;
+  artisanStage?: ArtisanStage | null;
+  dispatchMethod?: DispatchMethod | null;
+  dispatchedByName?: string | null;
+  comments?: OrderDocLike["comments"];
+}
+
+export function toRepairView(doc: RepairDocLike): RepairView {
+  return {
+    repairNumber: doc.repairNumber,
+    customer: {
+      name: doc.customer.name,
+      phone: doc.customer.phone,
+      address: doc.customer.address ?? "",
+    },
+    itemType: doc.itemType,
+    metal: doc.metal,
+    weightGrams: doc.weightGrams ?? undefined,
+    repairDetails: doc.repairDetails,
+    photoUrls: doc.photoUrls ?? [],
+    videoUrl: doc.videoUrl ?? undefined,
+    voiceNoteUrl: doc.voiceNoteUrl ?? undefined,
+    status: doc.status ?? "Pending",
+    createdAt: new Date(doc.createdAt).toISOString(),
+    deliveryDate: new Date(doc.deliveryDate).toISOString(),
+    city: doc.city,
+    assignedArtisan: doc.assignedArtisan ? doc.assignedArtisan.toString() : undefined,
+    artisanStage: doc.artisanStage ?? undefined,
+    dispatchMethod: doc.dispatchMethod ?? undefined,
+    dispatchedByName: doc.dispatchedByName ?? undefined,
     comments: (doc.comments ?? []).map((comment) => ({
       authorName: comment.authorName,
       authorRole: comment.authorRole,

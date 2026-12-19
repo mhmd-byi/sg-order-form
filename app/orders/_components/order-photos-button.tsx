@@ -3,8 +3,19 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Image as ImageIcon } from "lucide-react";
+import { JOB_KINDS, type JobKind } from "@/lib/job-kind";
 
-export function OrderPhotosButton({ orderNumber, urls }: { orderNumber: number; urls: string[] }) {
+// `orderNumber` is the order's number, or the repair's when kind is "repair".
+export function OrderPhotosButton({
+  orderNumber,
+  urls,
+  kind = "order",
+}: {
+  orderNumber: number;
+  urls: string[];
+  kind?: JobKind;
+}) {
+  const { prefix, label } = JOB_KINDS[kind];
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -23,7 +34,7 @@ export function OrderPhotosButton({ orderNumber, urls }: { orderNumber: number; 
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`View photos of order SG-${orderNumber}`}
+        aria-label={`View photos of ${label.toLowerCase()} ${prefix}${orderNumber}`}
         className="flex shrink-0 items-center gap-0.5 rounded-md p-1.5 text-brand hover:bg-zinc-100 dark:hover:bg-zinc-800"
       >
         <ImageIcon className="h-5 w-5" />
@@ -49,7 +60,7 @@ export function OrderPhotosButton({ orderNumber, urls }: { orderNumber: number; 
               <Image
                 key={index}
                 src={url}
-                alt={`Order SG-${orderNumber} photo ${index + 1}`}
+                alt={`${label} ${prefix}${orderNumber} photo ${index + 1}`}
                 width={1200}
                 height={1200}
                 sizes="100vw"

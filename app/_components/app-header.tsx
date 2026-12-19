@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { LogoutButton } from "./logout-button";
 import { BottomNav } from "./bottom-nav";
+import { NewOrderLink } from "./new-order-link";
 
 export async function AppHeader() {
   const session = await getSession();
@@ -20,11 +21,7 @@ export async function AppHeader() {
           <Link href="/orders" className="hover:underline">
             Orders
           </Link>
-          {canCreateOrders && (
-            <Link href="/orders/new" className="hover:underline">
-              New Order
-            </Link>
-          )}
+          {canCreateOrders && <NewOrderLink />}
           {isAdmin && (
             <Link href="/users" className="hover:underline">
               Users

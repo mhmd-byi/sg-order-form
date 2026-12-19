@@ -26,12 +26,13 @@ export async function proxy(request: NextRequest) {
     }
 
     if (payload.role === "artisan") {
-      if (pathname === "/orders/new") {
-        return NextResponse.redirect(new URL("/orders", request.url));
+      if (pathname === "/orders/new" || pathname === "/repairs/new") {
+        return NextResponse.redirect(new URL(pathname.replace("/new", ""), request.url));
       }
       // Full order-detail pages carry customer/lab/advance-payment info artisans
       // shouldn't see — send them to the docket (particulars/remarks only) instead.
-      const detailMatch = pathname.match(/^\/orders\/([^/]+)$/);
+      // Repairs work the same way.
+      const detailMatch = pathname.match(/^\/(?:orders|repairs)\/([^/]+)$/);
       if (detailMatch) {
         return NextResponse.redirect(new URL(`${pathname}/docket`, request.url));
       }

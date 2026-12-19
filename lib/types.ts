@@ -41,6 +41,27 @@ export interface AdvancePaymentView {
   date: string;
 }
 
+export interface RepairView {
+  repairNumber: number;
+  customer: { name: string; phone: string; address: string };
+  itemType: ItemType;
+  metal: Metal;
+  weightGrams?: number;
+  repairDetails: string;
+  photoUrls: string[];
+  videoUrl?: string;
+  voiceNoteUrl?: string;
+  status: OrderStatus;
+  createdAt: string;
+  deliveryDate: string;
+  city: City;
+  assignedArtisan?: string;
+  artisanStage?: ArtisanStage;
+  dispatchMethod?: DispatchMethod;
+  dispatchedByName?: string;
+  comments: OrderCommentView[];
+}
+
 export interface OrderView {
   orderNumber: number;
   customer: { name: string; phone: string; address: string };
