@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role === "artisan") {
+  if (session.role !== "admin" && session.role !== "staff") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role === "artisan") {
+  if (session.role !== "admin" && session.role !== "staff") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

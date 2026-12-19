@@ -8,7 +8,7 @@ import { getSession } from "@/lib/auth";
 import { NEXT_STATUS, ORDER_STATUS_LABELS, ARTISAN_STAGE_LABELS, type OrderStatus } from "@/lib/constants";
 import { StatusBadge } from "../_components/status-badge";
 import { StatusActionButton } from "../_components/status-action-button";
-import { AssignArtisanButton } from "../_components/assign-artisan-button";
+import { AssignStaffButton } from "../_components/assign-staff-button";
 import { CommentSection } from "../_components/comment-section";
 import { PhotoThumbnail } from "../_components/photo-thumbnail";
 import { AudioPlayer } from "../_components/audio-player";
@@ -92,11 +92,7 @@ export default async function OrderDetailPage({
           <StatusActionButton key={action.targetStatus} orderNumber={order.orderNumber} {...action} />
         ))}
         {artisans.length > 0 && (
-          <AssignArtisanButton
-            orderNumber={order.orderNumber}
-            artisans={artisans}
-            currentArtisanId={order.assignedArtisan}
-          />
+          <AssignStaffButton orderNumber={order.orderNumber} people={artisans} currentId={order.assignedArtisan} />
         )}
         <Link
           href={`/orders/${order.orderNumber}/docket`}

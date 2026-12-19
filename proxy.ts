@@ -22,7 +22,22 @@ export async function proxy(request: NextRequest) {
     const pathname = request.nextUrl.pathname;
 
     if (pathname.startsWith("/users") && payload.role !== "admin") {
-      return NextResponse.redirect(new URL("/orders", request.url));
+      return NextResponse.redirect(new URL(payload.role === "handler" ? "/repairs" : "/orders", request.url));
+    }
+
+    // Handlers only work with repairs: send them there, and to the docket (no
+    // customer details) instead of any other repair page.
+    if (payload.role === "handler") {
+      if (pathname === "/orders" || pathname.startsWith("/orders/")) {
+        return NextResponse.redirect(new URL("/repairs", request.url));
+      }
+      if (pathname === "/repairs/new") {
+        return NextResponse.redirect(new URL("/repairs", request.url));
+      }
+      const repairPageMatch = pathname.match(/^\/repairs\/([^/]+)(?:\/(?:edit|print))?$/);
+      if (repairPageMatch) {
+        return NextResponse.redirect(new URL(`/repairs/${repairPageMatch[1]}/docket`, request.url));
+      }
     }
 
     if (payload.role === "artisan") {

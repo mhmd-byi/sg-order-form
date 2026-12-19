@@ -6,10 +6,17 @@ const TABS = [
 ] as const;
 
 // The page title, as two tabs: the open one reads as the heading.
-export function SectionTabs({ active }: { active: (typeof TABS)[number]["key"] }) {
+// Handlers only work with repairs, so they get the Repairs tab alone.
+export function SectionTabs({
+  active,
+  hideOrders = false,
+}: {
+  active: (typeof TABS)[number]["key"];
+  hideOrders?: boolean;
+}) {
   return (
     <nav className="mb-6 flex items-center gap-6">
-      {TABS.map((tab) => (
+      {TABS.filter((tab) => !(hideOrders && tab.key === "orders")).map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}

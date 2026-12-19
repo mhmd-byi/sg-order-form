@@ -4,20 +4,34 @@ import { connectDB } from "@/lib/db";
 import { RepairModel } from "@/lib/models/repair";
 import { toRepairView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
-import { ARTISAN_STAGE_LABELS, NEXT_ARTISAN_STAGE, type ArtisanStage } from "@/lib/constants";
+import { StaffModel } from "@/lib/models/staff";
+import {
+  ARTISAN_STAGE_LABELS,
+  HANDLER_STAGE_LABELS,
+  NEXT_HANDLER_STAGE,
+  NEXT_REPAIR_ARTISAN_STAGE,
+  type ArtisanStage,
+  type HandlerStage,
+} from "@/lib/constants";
 import { PrintButton } from "@/app/orders/_components/print-button";
-import { StatusActionButton } from "@/app/orders/_components/status-action-button";
 import { StageActionButton } from "@/app/orders/_components/stage-action-button";
-import { DispatchButton } from "@/app/orders/_components/dispatch-button";
+import { AssignStaffButton } from "@/app/orders/_components/assign-staff-button";
 import { CommentSection } from "@/app/orders/_components/comment-section";
 import { PhotoThumbnail } from "@/app/orders/_components/photo-thumbnail";
 import { AudioPlayer } from "@/app/orders/_components/audio-player";
 
-const STAGE_ACTION_LABELS: Record<ArtisanStage, string> = {
+const ARTISAN_ACTION_LABELS: Record<ArtisanStage, string> = {
   Accepted: "",
   Started: "Start work",
   Completed: "Mark completed",
-  Dispatched: "Dispatch to showroom",
+  Dispatched: "",
+};
+
+const HANDLER_ACTION_LABELS: Record<HandlerStage, string> = {
+  Accepted: "",
+  OutForRepair: "Take out for repair",
+  CollectedBack: "Mark collected back",
+  AtShowroom: "Mark delivered to showroom",
 };
 
 export default async function RepairDocketPage({
@@ -36,40 +50,65 @@ export default async function RepairDocketPage({
   }
   const repair = toRepairView(doc);
 
-  const canPick =
-    session?.role === "artisan" &&
-    (repair.status === "Pending" || (repair.status === "InProgress" && !repair.assignedArtisan));
-  const isOwner =
-    session?.role === "artisan" && repair.status === "InProgress" && repair.assignedArtisan === session.staffId;
-  const currentStage: ArtisanStage | null =
-    repair.status === "InProgress" ? (repair.artisanStage ?? "Accepted") : null;
-  const nextStage = currentStage ? NEXT_ARTISAN_STAGE[currentStage] : null;
+  // Handlers and artisans only see the repairs assigned to them.
+  const isHandler = session?.role === "handler";
+  const isArtisan = session?.role === "artisan";
+  if (
+    (isHandler && repair.assignedHandler !== session.staffId) ||
+    (isArtisan && repair.assignedArtisan !== session.staffId)
+  ) {
+    notFound();
+  }
+
+  const inProgress = repair.status === "InProgress";
+  const handlerStage: HandlerStage | null = inProgress && repair.assignedHandler ? (repair.handlerStage ?? "Accepted") : null;
+  const artisanStage: ArtisanStage | null = inProgress && repair.assignedArtisan ? (repair.artisanStage ?? "Accepted") : null;
+  const nextHandlerStage = isHandler && handlerStage ? NEXT_HANDLER_STAGE[handlerStage] : null;
+  const nextArtisanStage = isArtisan && artisanStage ? NEXT_REPAIR_ARTISAN_STAGE[artisanStage] : null;
+
+  // The handler may hand the repair to an artisan while they have it. Optional.
+  const artisans =
+    isHandler && inProgress
+      ? (await StaffModel.find({ role: "artisan" }).select("name").sort({ name: 1 }).lean()).map((a) => ({
+          id: String(a._id),
+          name: a.name,
+        }))
+      : [];
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-6 pt-8 pb-24 sm:pb-8">
       <div className="mb-6 flex items-center justify-between print:hidden">
         <PrintButton />
-        {canPick && (
-          <StatusActionButton
+        {nextHandlerStage && (
+          <StageActionButton
             orderNumber={repair.repairNumber}
             kind="repair"
-            targetStatus="InProgress"
-            label="Pick this repair"
+            stageKey="handlerStage"
+            targetStage={nextHandlerStage}
+            label={HANDLER_ACTION_LABELS[nextHandlerStage]}
           />
         )}
-        {isOwner &&
-          nextStage &&
-          (nextStage === "Dispatched" ? (
-            <DispatchButton orderNumber={repair.repairNumber} kind="repair" />
-          ) : (
-            <StageActionButton
-              orderNumber={repair.repairNumber}
-              kind="repair"
-              targetStage={nextStage}
-              label={STAGE_ACTION_LABELS[nextStage]}
-            />
-          ))}
+        {nextArtisanStage && (
+          <StageActionButton
+            orderNumber={repair.repairNumber}
+            kind="repair"
+            targetStage={nextArtisanStage}
+            label={ARTISAN_ACTION_LABELS[nextArtisanStage]}
+          />
+        )}
       </div>
+
+      {isHandler && artisans.length > 0 && (
+        <div className="mb-6 print:hidden">
+          <AssignStaffButton
+            orderNumber={repair.repairNumber}
+            kind="repair"
+            role="artisan"
+            people={artisans}
+            currentId={repair.assignedArtisan}
+          />
+        </div>
+      )}
 
       <div className="mb-6 flex items-start justify-between border-b border-zinc-300 pb-4">
         <div>
@@ -96,7 +135,8 @@ export default async function RepairDocketPage({
               year: "numeric",
             })}
           </p>
-          {currentStage && <p className="text-sm text-zinc-500">Stage: {ARTISAN_STAGE_LABELS[currentStage]}</p>}
+          {handlerStage && <p className="text-sm text-zinc-500">Handler: {HANDLER_STAGE_LABELS[handlerStage]}</p>}
+          {artisanStage && <p className="text-sm text-zinc-500">Artisan: {ARTISAN_STAGE_LABELS[artisanStage]}</p>}
         </div>
       </div>
 

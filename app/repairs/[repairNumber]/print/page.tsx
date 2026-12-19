@@ -85,7 +85,7 @@ export default async function RepairPrintPage({
   const { repairNumber } = await params;
 
   const session = await getSession();
-  if (session?.role === "artisan") {
+  if (session?.role === "artisan" || session?.role === "handler") {
     redirect(`/repairs/${repairNumber}/docket`);
   }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ORDER_STATUS_LABELS, ARTISAN_STAGE_LABELS } from "@/lib/constants";
+import { ORDER_STATUS_LABELS, ARTISAN_STAGE_LABELS, HANDLER_STAGE_LABELS } from "@/lib/constants";
 import { getOrderPriority } from "@/lib/priority";
 import type { RepairView } from "@/lib/types";
 import { PriorityBadge } from "@/app/orders/_components/priority-badge";
@@ -14,25 +14,26 @@ async function fetchRepairs(): Promise<RepairView[]> {
   return data.repairs;
 }
 
-// Same columns as the orders board: "InProgress" is split into one column per
-// artisan stage (Accepted/Started/Completed). "Dispatched" isn't one of them —
-// reaching it flips the status straight to Ready.
+// "InProgress" is split into one column per handler stage (Accepted / Out for
+// repair / Collected back). "Delivered to showroom" isn't one of them — reaching
+// it flips the status straight to Ready. If the repair is with an artisan, their
+// stage shows on its card.
 const BOARD_COLUMNS: Array<{ key: string; label: string; match: (repair: RepairView) => boolean }> = [
   { key: "Pending", label: ORDER_STATUS_LABELS.Pending, match: (repair) => repair.status === "Pending" },
   {
     key: "Accepted",
-    label: ARTISAN_STAGE_LABELS.Accepted,
-    match: (repair) => repair.status === "InProgress" && (repair.artisanStage ?? "Accepted") === "Accepted",
+    label: HANDLER_STAGE_LABELS.Accepted,
+    match: (repair) => repair.status === "InProgress" && (repair.handlerStage ?? "Accepted") === "Accepted",
   },
   {
-    key: "Started",
-    label: ARTISAN_STAGE_LABELS.Started,
-    match: (repair) => repair.status === "InProgress" && repair.artisanStage === "Started",
+    key: "OutForRepair",
+    label: HANDLER_STAGE_LABELS.OutForRepair,
+    match: (repair) => repair.status === "InProgress" && repair.handlerStage === "OutForRepair",
   },
   {
-    key: "Completed",
-    label: ARTISAN_STAGE_LABELS.Completed,
-    match: (repair) => repair.status === "InProgress" && repair.artisanStage === "Completed",
+    key: "CollectedBack",
+    label: HANDLER_STAGE_LABELS.CollectedBack,
+    match: (repair) => repair.status === "InProgress" && repair.handlerStage === "CollectedBack",
   },
   { key: "Ready", label: ORDER_STATUS_LABELS.Ready, match: (repair) => repair.status === "Ready" },
   { key: "Delivered", label: ORDER_STATUS_LABELS.Delivered, match: (repair) => repair.status === "Delivered" },
@@ -81,6 +82,11 @@ export function RepairsBoard({ initialRepairs }: { initialRepairs: RepairView[] 
                     })}{" "}
                     · {repair.city}
                   </p>
+                  {repair.status === "InProgress" && repair.assignedArtisan && (
+                    <p className="mt-1 text-xs text-zinc-500">
+                      Artisan: {ARTISAN_STAGE_LABELS[repair.artisanStage ?? "Accepted"]}
+                    </p>
+                  )}
                 </Link>
               ))}
               {columnRepairs.length === 0 && <p className="px-1 py-4 text-center text-xs text-zinc-400">No repairs</p>}

@@ -39,7 +39,9 @@ export const NEXT_STATUS: Record<OrderStatus, OrderStatus | null> = {
   Delivered: null,
 };
 
-export const STAFF_ROLES = ["admin", "staff", "artisan"] as const;
+// A handler takes repairs to an artisan (or elsewhere) and brings them back to
+// the showroom. Handlers only work with repairs, never orders.
+export const STAFF_ROLES = ["admin", "staff", "artisan", "handler"] as const;
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export const LABOUR_TYPES = ["Percentage", "Fixed"] as const;
@@ -79,3 +81,32 @@ export const NEXT_ARTISAN_STAGE: Record<ArtisanStage, ArtisanStage | null> = {
 // showroom, or did someone else pick it up from them?
 export const DISPATCH_METHODS = ["Self", "Pickup"] as const;
 export type DispatchMethod = (typeof DISPATCH_METHODS)[number];
+
+// A handler's sub-workflow on a repair while it is InProgress. Entered
+// automatically at "Accepted" when a repair is assigned to them — reaching
+// "AtShowroom" is what moves the repair's top-level status to Ready.
+export const HANDLER_STAGES = ["Accepted", "OutForRepair", "CollectedBack", "AtShowroom"] as const;
+export type HandlerStage = (typeof HANDLER_STAGES)[number];
+
+export const HANDLER_STAGE_LABELS: Record<HandlerStage, string> = {
+  Accepted: "Accepted",
+  OutForRepair: "Out for repair",
+  CollectedBack: "Collected back",
+  AtShowroom: "Delivered to showroom",
+};
+
+export const NEXT_HANDLER_STAGE: Record<HandlerStage, HandlerStage | null> = {
+  Accepted: "OutForRepair",
+  OutForRepair: "CollectedBack",
+  CollectedBack: "AtShowroom",
+  AtShowroom: null,
+};
+
+// On a repair the artisan's steps stop at Completed: the handler brings it back,
+// so there is no "Dispatched" step.
+export const NEXT_REPAIR_ARTISAN_STAGE: Record<ArtisanStage, ArtisanStage | null> = {
+  Accepted: "Started",
+  Started: "Completed",
+  Completed: null,
+  Dispatched: null,
+};

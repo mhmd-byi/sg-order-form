@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
-import type { OrderModel } from "@/lib/models/order";
+import { OrderModel } from "@/lib/models/order";
 import { StaffModel } from "@/lib/models/staff";
 import type { SessionPayload } from "@/lib/auth";
 import { orderStatusUpdateSchema, orderStageUpdateSchema, orderAssignSchema } from "@/lib/validation/order";
 import { NEXT_ARTISAN_STAGE, type OrderStatus, type ArtisanStage, type DispatchMethod } from "@/lib/constants";
-import { JOB_KINDS, type JobKind } from "@/lib/job-kind";
 
 /**
  * Who can move an order from `from` to `to`, and what side effect (if any)
@@ -45,30 +44,22 @@ function resolveTransition(
 }
 
 /**
- * The PATCH handler shared by orders and repairs: assigning an artisan, the
- * artisan's own stages, and top-level status changes. The caller has already
- * checked that someone is signed in.
+ * The PATCH handler for an order: assigning an artisan, the artisan's own
+ * stages, and top-level status changes. The caller has already checked that
+ * someone is signed in. (Repairs have their own — see lib/repair-workflow.ts.)
  */
 export async function patchWorkflow({
-  kind,
-  model,
   number,
   session,
   body,
 }: {
-  kind: JobKind;
-  model: typeof OrderModel;
   number: string;
   session: SessionPayload;
   body: Record<string, unknown>;
 }) {
-  const numberField = kind === "order" ? "orderNumber" : "repairNumber";
-  const { label } = JOB_KINDS[kind];
-  const noun = label.toLowerCase();
-
-  const current = await model.findOne({ [numberField]: Number(number) });
+  const current = await OrderModel.findOne({ orderNumber: Number(number) });
   if (!current) {
-    return NextResponse.json({ error: `${label} not found` }, { status: 404 });
+    return NextResponse.json({ error: "Order not found" }, { status: 404 });
   }
 
   const fromStatus = (current.status ?? "Pending") as OrderStatus;
@@ -90,7 +81,7 @@ export async function patchWorkflow({
       return NextResponse.json({ error: parsedAssign.error.issues[0]?.message ?? "Invalid artisan" }, { status: 400 });
     }
     if (fromStatus !== "Pending" && fromStatus !== "InProgress") {
-      return NextResponse.json({ error: `Only pending or in-progress ${noun}s can be assigned` }, { status: 409 });
+      return NextResponse.json({ error: "Only pending or in-progress orders can be assigned" }, { status: 409 });
     }
     if (!mongoose.isValidObjectId(parsedAssign.data.assignedArtisan)) {
       return NextResponse.json({ error: "Invalid artisan" }, { status: 400 });
@@ -108,15 +99,15 @@ export async function patchWorkflow({
       update.status = "InProgress";
     }
 
-    const updated = await model.findOneAndUpdate(
-      { [numberField]: Number(number), status: fromStatus, assignedArtisan: currentAssignee },
+    const updated = await OrderModel.findOneAndUpdate(
+      { orderNumber: Number(number), status: fromStatus, assignedArtisan: currentAssignee },
       update,
       { returnDocument: "after" },
     );
     if (!updated) {
-      return NextResponse.json({ error: `Someone else already updated this ${noun}` }, { status: 409 });
+      return NextResponse.json({ error: "Someone else already updated this order" }, { status: 409 });
     }
-    return NextResponse.json({ [kind]: updated });
+    return NextResponse.json({ order: updated });
   }
 
   // Path 1: advancing the artisan's own sub-stage (Accepted -> Started ->
@@ -151,9 +142,9 @@ export async function patchWorkflow({
         parsedStage.data.dispatchMethod === "Pickup" ? parsedStage.data.dispatchedByName : undefined;
     }
 
-    const updated = await model.findOneAndUpdate(
+    const updated = await OrderModel.findOneAndUpdate(
       {
-        [numberField]: Number(number),
+        orderNumber: Number(number),
         status: "InProgress",
         assignedArtisan: session.staffId,
         artisanStage: current.artisanStage ?? null,
@@ -162,9 +153,9 @@ export async function patchWorkflow({
       { returnDocument: "after" },
     );
     if (!updated) {
-      return NextResponse.json({ error: `Someone else already updated this ${noun}` }, { status: 409 });
+      return NextResponse.json({ error: "Someone else already updated this order" }, { status: 409 });
     }
-    return NextResponse.json({ [kind]: updated });
+    return NextResponse.json({ order: updated });
   }
 
   // Path 2: the existing top-level status transitions (pick, release,
@@ -181,19 +172,19 @@ export async function patchWorkflow({
   // artisan to take ownership. Let any artisan claim an unassigned
   // in-progress order, without changing its status.
   if (session.role === "artisan" && fromStatus === "InProgress" && toStatus === "InProgress" && !currentAssignee) {
-    const claimed = await model.findOneAndUpdate(
-      { [numberField]: Number(number), status: "InProgress", assignedArtisan: null },
+    const claimed = await OrderModel.findOneAndUpdate(
+      { orderNumber: Number(number), status: "InProgress", assignedArtisan: null },
       { assignedArtisan: session.staffId, artisanStage: "Accepted" },
       { returnDocument: "after" },
     );
     if (!claimed) {
-      return NextResponse.json({ error: `Someone else already claimed this ${noun}` }, { status: 409 });
+      return NextResponse.json({ error: "Someone else already claimed this order" }, { status: 409 });
     }
-    return NextResponse.json({ [kind]: claimed });
+    return NextResponse.json({ order: claimed });
   }
 
   if (fromStatus === toStatus) {
-    return NextResponse.json({ error: `${label} already has that status` }, { status: 409 });
+    return NextResponse.json({ error: "Order already has that status" }, { status: 409 });
   }
 
   const transition = resolveTransition(session, fromStatus, toStatus);
@@ -213,15 +204,15 @@ export async function patchWorkflow({
 
   // Atomic: condition on the status (and, for a pick, on nobody already having
   // grabbed it) so two people racing the same transition can't both succeed.
-  const filter: Record<string, unknown> = { [numberField]: Number(number), status: fromStatus };
+  const filter: Record<string, unknown> = { orderNumber: Number(number), status: fromStatus };
   if (fromStatus === "Pending" && toStatus === "InProgress") {
     filter.assignedArtisan = null;
   }
 
-  const updated = await model.findOneAndUpdate(filter, update, { returnDocument: "after" });
+  const updated = await OrderModel.findOneAndUpdate(filter, update, { returnDocument: "after" });
   if (!updated) {
-    return NextResponse.json({ error: `Someone else already updated this ${noun}` }, { status: 409 });
+    return NextResponse.json({ error: "Someone else already updated this order" }, { status: 409 });
   }
 
-  return NextResponse.json({ [kind]: updated });
+  return NextResponse.json({ order: updated });
 }

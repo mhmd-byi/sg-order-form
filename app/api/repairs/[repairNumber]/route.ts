@@ -3,7 +3,7 @@ import { connectDB } from "@/lib/db";
 import { RepairModel } from "@/lib/models/repair";
 import { getSession } from "@/lib/auth";
 import { repairCreateSchema } from "@/lib/validation/repair";
-import { patchWorkflow } from "@/lib/workflow";
+import { patchRepair } from "@/lib/repair-workflow";
 
 export async function GET(
   request: Request,
@@ -12,6 +12,11 @@ export async function GET(
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  // Handlers and artisans work from the docket, which hides the customer.
+  if (session.role !== "admin" && session.role !== "staff") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const { repairNumber } = await params;
@@ -90,7 +95,7 @@ export async function DELETE(
   return NextResponse.json({ ok: true });
 }
 
-// Assigning an artisan, the artisan's stages and status changes — see lib/workflow.ts.
+// Assigning a handler or artisan, their stages and status changes — see lib/repair-workflow.ts.
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ repairNumber: string }> },
@@ -104,5 +109,5 @@ export async function PATCH(
   const { repairNumber } = await params;
   await connectDB();
 
-  return patchWorkflow({ kind: "repair", model: RepairModel, number: repairNumber, session, body });
+  return patchRepair({ number: repairNumber, session, body });
 }

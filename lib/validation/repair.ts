@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ITEM_TYPES, METALS } from "../constants";
+import { ITEM_TYPES, METALS, HANDLER_STAGES } from "../constants";
 import { advancePaymentSchema } from "./order";
 
 export const repairCreateSchema = z.object({
@@ -20,3 +20,16 @@ export const repairCreateSchema = z.object({
 });
 
 export type RepairCreateInput = z.infer<typeof repairCreateSchema>;
+
+export const repairAssignHandlerSchema = z.object({
+  assignedHandler: z.string().min(1, "Select a handler"),
+});
+
+export const repairHandlerStageSchema = z.object({
+  handlerStage: z.enum(HANDLER_STAGES),
+});
+
+// "Accepted" happens automatically when the repair is handed to the artisan.
+export const repairArtisanStageSchema = z.object({
+  artisanStage: z.enum(["Started", "Completed"]),
+});

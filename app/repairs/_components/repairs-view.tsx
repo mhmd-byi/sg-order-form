@@ -7,10 +7,12 @@ import { RepairsBoard } from "./repairs-board";
 
 export function RepairsView({
   repairs,
+  handlers,
   artisans,
   isAdmin,
 }: {
   repairs: RepairView[];
+  handlers: { id: string; name: string }[];
   artisans: { id: string; name: string }[];
   isAdmin: boolean;
 }) {
@@ -35,7 +37,7 @@ export function RepairsView({
         ))}
       </div>
       {view === "table" ? (
-        <RepairsTable repairs={repairs} artisans={artisans} isAdmin={isAdmin} />
+        <RepairsTable repairs={repairs} handlers={handlers} artisans={artisans} isAdmin={isAdmin} />
       ) : (
         <RepairsBoard initialRepairs={repairs} />
       )}

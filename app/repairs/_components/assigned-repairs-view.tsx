@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ARTISAN_STAGE_LABELS, HANDLER_STAGE_LABELS } from "@/lib/constants";
 import type { RepairView } from "@/lib/types";
 import { StatusBadge } from "@/app/orders/_components/status-badge";
 import { OrderPhotosButton } from "@/app/orders/_components/order-photos-button";
 
-export function ArtisanRepairsView({ repairs }: { repairs: RepairView[] }) {
+// The repairs assigned to a handler or an artisan, with their own stage on each.
+export function AssignedRepairsView({ repairs, role }: { repairs: RepairView[]; role: "handler" | "artisan" }) {
   const [tab, setTab] = useState<"current" | "past">("current");
 
   const currentRepairs = repairs.filter((r) => r.status === "InProgress");
@@ -45,6 +47,7 @@ export function ArtisanRepairsView({ repairs }: { repairs: RepairView[] }) {
               <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Date</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Delivery Date</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Status</th>
+              <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Stage</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400"></th>
             </tr>
           </thead>
@@ -75,6 +78,15 @@ export function ArtisanRepairsView({ repairs }: { repairs: RepairView[] }) {
                   <StatusBadge status={repair.status} />
                 </td>
                 <td className="px-4 py-3">
+                  {repair.status !== "InProgress" ? (
+                    <span className="text-zinc-400">—</span>
+                  ) : role === "handler" ? (
+                    HANDLER_STAGE_LABELS[repair.handlerStage ?? "Accepted"]
+                  ) : (
+                    ARTISAN_STAGE_LABELS[repair.artisanStage ?? "Accepted"]
+                  )}
+                </td>
+                <td className="px-4 py-3">
                   <Link href={`/repairs/${repair.repairNumber}/docket`} className="text-brand hover:underline">
                     View docket
                   </Link>
@@ -83,7 +95,7 @@ export function ArtisanRepairsView({ repairs }: { repairs: RepairView[] }) {
             ))}
             {visibleRepairs.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-zinc-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
                   {tab === "current" ? "No current repairs." : "No past repairs."}
                 </td>
               </tr>

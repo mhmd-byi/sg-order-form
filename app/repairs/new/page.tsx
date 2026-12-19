@@ -4,7 +4,7 @@ import { RepairForm } from "../_components/repair-form";
 
 export default async function NewRepairOrderPage() {
   const session = await getSession();
-  if (session?.role === "artisan") {
+  if (session?.role === "artisan" || session?.role === "handler") {
     redirect("/repairs");
   }
 

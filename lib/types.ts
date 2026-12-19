@@ -8,6 +8,7 @@ import type {
   City,
   ArtisanStage,
   DispatchMethod,
+  HandlerStage,
   StaffRole,
 } from "./constants";
 
@@ -56,10 +57,10 @@ export interface RepairView {
   labDetails: string;
   advancePayment?: AdvancePaymentView;
   city: City;
+  assignedHandler?: string;
+  handlerStage?: HandlerStage;
   assignedArtisan?: string;
   artisanStage?: ArtisanStage;
-  dispatchMethod?: DispatchMethod;
-  dispatchedByName?: string;
   comments: OrderCommentView[];
 }
 

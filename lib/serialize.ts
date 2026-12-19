@@ -8,6 +8,7 @@ import type {
   City,
   ArtisanStage,
   DispatchMethod,
+  HandlerStage,
   StaffRole,
 } from "./constants";
 import type { AdvancePaymentView, OrderView, RepairView } from "./types";
@@ -130,10 +131,10 @@ interface RepairDocLike {
   labDetails?: string | null;
   advancePayment?: OrderDocLike["advancePayment"];
   city: City;
+  assignedHandler?: { toString(): string } | null;
+  handlerStage?: HandlerStage | null;
   assignedArtisan?: { toString(): string } | null;
   artisanStage?: ArtisanStage | null;
-  dispatchMethod?: DispatchMethod | null;
-  dispatchedByName?: string | null;
   comments?: OrderDocLike["comments"];
 }
 
@@ -157,10 +158,10 @@ export function toRepairView(doc: RepairDocLike): RepairView {
     labDetails: doc.labDetails ?? "",
     advancePayment: toAdvancePaymentView(doc.advancePayment),
     city: doc.city,
+    assignedHandler: doc.assignedHandler ? doc.assignedHandler.toString() : undefined,
+    handlerStage: doc.handlerStage ?? undefined,
     assignedArtisan: doc.assignedArtisan ? doc.assignedArtisan.toString() : undefined,
     artisanStage: doc.artisanStage ?? undefined,
-    dispatchMethod: doc.dispatchMethod ?? undefined,
-    dispatchedByName: doc.dispatchedByName ?? undefined,
     comments: (doc.comments ?? []).map((comment) => ({
       authorName: comment.authorName,
       authorRole: comment.authorRole,

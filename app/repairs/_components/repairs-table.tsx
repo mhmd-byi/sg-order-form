@@ -19,7 +19,7 @@ import {
   useTable,
   type ColumnFiltersState,
 } from "@tanstack/react-table";
-import { ORDER_STATUSES, ORDER_STATUS_LABELS, ARTISAN_STAGE_LABELS, CITIES } from "@/lib/constants";
+import { ORDER_STATUSES, ORDER_STATUS_LABELS, HANDLER_STAGE_LABELS, CITIES } from "@/lib/constants";
 import type { RepairView } from "@/lib/types";
 import { StatusBadge } from "@/app/orders/_components/status-badge";
 import { OrderPhotosButton } from "@/app/orders/_components/order-photos-button";
@@ -41,7 +41,11 @@ const helper = createColumnHelper<typeof features, RepairView>();
 
 const GLOBAL_FILTER_COLUMNS = new Set(["repairNumber", "customerName", "customerPhone", "itemType"]);
 
-function buildColumns(artisanNameById: Map<string, string>, isAdmin: boolean) {
+function buildColumns(
+  handlerNameById: Map<string, string>,
+  artisanNameById: Map<string, string>,
+  isAdmin: boolean,
+) {
   return helper.columns([
     helper.accessor((row) => row.repairNumber, {
       id: "repairNumber",
@@ -78,10 +82,10 @@ function buildColumns(artisanNameById: Map<string, string>, isAdmin: boolean) {
       cell: ({ getValue }) => <StatusBadge status={getValue()} />,
     }),
     helper.accessor(
-      (row) => (row.status === "InProgress" ? ARTISAN_STAGE_LABELS[row.artisanStage ?? "Accepted"] : ""),
+      (row) => (row.status === "InProgress" ? HANDLER_STAGE_LABELS[row.handlerStage ?? "Accepted"] : ""),
       {
-        id: "artisanStage",
-        header: "Artisan Stage",
+        id: "handlerStage",
+        header: "Handler Stage",
         enableSorting: false,
         enableGlobalFilter: false,
         cell: ({ getValue }) => getValue() || <span className="text-zinc-400">—</span>,
@@ -93,6 +97,17 @@ function buildColumns(artisanNameById: Map<string, string>, isAdmin: boolean) {
       filterFn: "equals",
       sortFn: "text",
       enableGlobalFilter: false,
+    }),
+    helper.accessor((row) => row.assignedHandler ?? "", {
+      id: "assignedHandler",
+      header: "Handler",
+      filterFn: "equals",
+      enableSorting: false,
+      enableGlobalFilter: false,
+      cell: ({ getValue }) => {
+        const id = getValue();
+        return id ? (handlerNameById.get(id) ?? "—") : <span className="text-zinc-400">—</span>;
+      },
     }),
     helper.accessor((row) => row.assignedArtisan ?? "", {
       id: "assignedArtisan",
@@ -145,10 +160,12 @@ function buildColumns(artisanNameById: Map<string, string>, isAdmin: boolean) {
 
 export function RepairsTable({
   repairs,
+  handlers,
   artisans,
   isAdmin,
 }: {
   repairs: RepairView[];
+  handlers: { id: string; name: string }[];
   artisans: { id: string; name: string }[];
   isAdmin: boolean;
 }) {
@@ -157,10 +174,15 @@ export function RepairsTable({
 
   const statusFilter = (columnFilters.find((f) => f.id === "status")?.value as string) ?? "";
   const cityFilter = (columnFilters.find((f) => f.id === "city")?.value as string) ?? "";
+  const handlerFilter = (columnFilters.find((f) => f.id === "assignedHandler")?.value as string) ?? "";
   const artisanFilter = (columnFilters.find((f) => f.id === "assignedArtisan")?.value as string) ?? "";
 
+  const handlerNameById = useMemo(() => new Map(handlers.map((h) => [h.id, h.name])), [handlers]);
   const artisanNameById = useMemo(() => new Map(artisans.map((a) => [a.id, a.name])), [artisans]);
-  const columns = useMemo(() => buildColumns(artisanNameById, isAdmin), [artisanNameById, isAdmin]);
+  const columns = useMemo(
+    () => buildColumns(handlerNameById, artisanNameById, isAdmin),
+    [handlerNameById, artisanNameById, isAdmin],
+  );
 
   function setColumnFilter(id: string, value: string) {
     setColumnFilters((prev) => {
@@ -216,6 +238,18 @@ export function RepairsTable({
           {CITIES.map((city) => (
             <option key={city} value={city}>
               {city}
+            </option>
+          ))}
+        </select>
+        <select
+          value={handlerFilter}
+          onChange={(e) => setColumnFilter("assignedHandler", e.target.value)}
+          className="rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900"
+        >
+          <option value="">All handlers</option>
+          {handlers.map((handler) => (
+            <option key={handler.id} value={handler.id}>
+              {handler.name}
             </option>
           ))}
         </select>

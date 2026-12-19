@@ -5,10 +5,16 @@ import { RepairModel } from "@/lib/models/repair";
 import { StaffModel } from "@/lib/models/staff";
 import { toRepairView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
-import { NEXT_STATUS, ORDER_STATUS_LABELS, ARTISAN_STAGE_LABELS, type OrderStatus } from "@/lib/constants";
+import {
+  NEXT_STATUS,
+  ORDER_STATUS_LABELS,
+  ARTISAN_STAGE_LABELS,
+  HANDLER_STAGE_LABELS,
+  type OrderStatus,
+} from "@/lib/constants";
 import { StatusBadge } from "@/app/orders/_components/status-badge";
 import { StatusActionButton } from "@/app/orders/_components/status-action-button";
-import { AssignArtisanButton } from "@/app/orders/_components/assign-artisan-button";
+import { AssignStaffButton } from "@/app/orders/_components/assign-staff-button";
 import { DeleteOrderButton } from "@/app/orders/_components/delete-order-button";
 import { CommentSection } from "@/app/orders/_components/comment-section";
 import { PhotoThumbnail } from "@/app/orders/_components/photo-thumbnail";
@@ -22,32 +28,37 @@ export default async function RepairDetailPage({
   const { repairNumber } = await params;
 
   const session = await getSession();
-  if (session?.role === "artisan") {
+  // Handlers and artisans work from the docket, which doesn't show the customer.
+  if (session?.role === "artisan" || session?.role === "handler") {
     redirect(`/repairs/${repairNumber}/docket`);
   }
 
   await connectDB();
-  // The artisan list (admin only) is fetched alongside the repair rather than
+  // The handler and artisan lists are fetched alongside the repair rather than
   // after it, saving a database round trip.
-  const [doc, artisanDocs] = await Promise.all([
+  const [doc, handlerDocs, artisanDocs] = await Promise.all([
     RepairModel.findOne({ repairNumber: Number(repairNumber) }).lean(),
-    session?.role === "admin"
-      ? StaffModel.find({ role: "artisan" }).select("name username").sort({ name: 1 }).lean()
-      : [],
+    StaffModel.find({ role: "handler" }).select("name").sort({ name: 1 }).lean(),
+    StaffModel.find({ role: "artisan" }).select("name").sort({ name: 1 }).lean(),
   ]);
   if (!doc) {
     notFound();
   }
   const repair = toRepairView(doc);
 
+  const canAssign = repair.status === "Pending" || repair.status === "InProgress";
+  const handlers = canAssign ? handlerDocs.map((h) => ({ id: String(h._id), name: h.name })) : [];
   const artisans =
-    repair.status === "Pending" || repair.status === "InProgress"
+    session?.role === "admin" && repair.status === "InProgress"
       ? artisanDocs.map((a) => ({ id: String(a._id), name: a.name }))
       : [];
+  const handlerName = handlerDocs.find((h) => String(h._id) === repair.assignedHandler)?.name;
+  const artisanName = artisanDocs.find((a) => String(a._id) === repair.assignedArtisan)?.name;
 
   const actions: Array<{ targetStatus: OrderStatus; label: string; variant?: "primary" | "secondary" }> = [];
   if (session?.role === "admin") {
-    const next = NEXT_STATUS[repair.status];
+    // A Pending repair moves on by being assigned to a handler, not by a bare status change.
+    const next = repair.status === "Pending" ? null : NEXT_STATUS[repair.status];
     if (next) {
       actions.push({ targetStatus: next, label: `Mark as ${ORDER_STATUS_LABELS[next]}` });
     }
@@ -79,9 +90,12 @@ export default async function RepairDetailPage({
         </div>
         <div className="text-right">
           <StatusBadge status={repair.status} />
-          {repair.status === "InProgress" && (
-            <p className="mt-1 text-xs text-zinc-500">
-              Artisan stage: {ARTISAN_STAGE_LABELS[repair.artisanStage ?? "Accepted"]}
+          {repair.status === "InProgress" && repair.handlerStage && (
+            <p className="mt-1 text-xs text-zinc-500">Handler: {HANDLER_STAGE_LABELS[repair.handlerStage]}</p>
+          )}
+          {repair.status === "InProgress" && repair.assignedArtisan && (
+            <p className="text-xs text-zinc-500">
+              Artisan: {ARTISAN_STAGE_LABELS[repair.artisanStage ?? "Accepted"]}
             </p>
           )}
         </div>
@@ -91,12 +105,22 @@ export default async function RepairDetailPage({
         {actions.map((action) => (
           <StatusActionButton key={action.targetStatus} orderNumber={repair.repairNumber} kind="repair" {...action} />
         ))}
-        {artisans.length > 0 && (
-          <AssignArtisanButton
+        {handlers.length > 0 && (
+          <AssignStaffButton
             orderNumber={repair.repairNumber}
             kind="repair"
-            artisans={artisans}
-            currentArtisanId={repair.assignedArtisan}
+            role="handler"
+            people={handlers}
+            currentId={repair.assignedHandler}
+          />
+        )}
+        {artisans.length > 0 && (
+          <AssignStaffButton
+            orderNumber={repair.repairNumber}
+            kind="repair"
+            role="artisan"
+            people={artisans}
+            currentId={repair.assignedArtisan}
           />
         )}
         <Link
@@ -150,12 +174,21 @@ export default async function RepairDetailPage({
             <p>{repair.labDetails}</p>
           </div>
         )}
-        {repair.dispatchMethod && (
+        {handlerName && (
           <div>
-            <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500">Dispatched by</h2>
+            <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500">Handler</h2>
             <p>
-              {repair.dispatchMethod}
-              {repair.dispatchMethod === "Pickup" && repair.dispatchedByName ? ` — ${repair.dispatchedByName}` : ""}
+              {handlerName}
+              {repair.handlerStage ? ` — ${HANDLER_STAGE_LABELS[repair.handlerStage]}` : ""}
+            </p>
+          </div>
+        )}
+        {artisanName && (
+          <div>
+            <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500">Artisan</h2>
+            <p>
+              {artisanName}
+              {repair.artisanStage ? ` — ${ARTISAN_STAGE_LABELS[repair.artisanStage]}` : ""}
             </p>
           </div>
         )}

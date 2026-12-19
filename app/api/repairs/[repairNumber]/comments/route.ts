@@ -22,8 +22,13 @@ export async function POST(
   const { repairNumber } = await params;
   await connectDB();
 
+  // Handlers and artisans can only comment on repairs assigned to them.
+  const filter: Record<string, unknown> = { repairNumber: Number(repairNumber) };
+  if (session.role === "handler") filter.assignedHandler = session.staffId;
+  if (session.role === "artisan") filter.assignedArtisan = session.staffId;
+
   const repair = await RepairModel.findOneAndUpdate(
-    { repairNumber: Number(repairNumber) },
+    filter,
     {
       $push: {
         comments: {

@@ -14,6 +14,10 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if (session.role === "handler") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const { orderNumber } = await params;
   await connectDB();
   const order = await OrderModel.findOne({ orderNumber: Number(orderNumber) }).lean();
@@ -106,9 +110,13 @@ export async function PATCH(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  if (session.role === "handler") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const body = await request.json();
   const { orderNumber } = await params;
   await connectDB();
 
-  return patchWorkflow({ kind: "order", model: OrderModel, number: orderNumber, session, body });
+  return patchWorkflow({ number: orderNumber, session, body });
 }

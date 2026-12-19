@@ -3,7 +3,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import type { ArtisanStage } from "@/lib/constants";
 import { JOB_KINDS, type JobKind } from "@/lib/job-kind";
 
 export function StageActionButton({
@@ -11,12 +10,15 @@ export function StageActionButton({
   targetStage,
   label,
   kind = "order",
+  stageKey = "artisanStage",
 }: {
   // The order's number, or the repair's when kind is "repair".
   orderNumber: number;
-  targetStage: ArtisanStage;
+  // The stage to move to, sent under stageKey (an artisan's stage, or a handler's on a repair).
+  targetStage: string;
   label: string;
   kind?: JobKind;
+  stageKey?: "artisanStage" | "handlerStage";
 }) {
   const router = useRouter();
 
@@ -25,7 +27,7 @@ export function StageActionButton({
       const response = await fetch(`${JOB_KINDS[kind].apiPath}/${orderNumber}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ artisanStage: targetStage }),
+        body: JSON.stringify({ [stageKey]: targetStage }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));

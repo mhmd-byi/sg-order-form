@@ -5,7 +5,7 @@ import {
   ORDER_STATUSES,
   CITIES,
   ARTISAN_STAGES,
-  DISPATCH_METHODS,
+  HANDLER_STAGES,
 } from "../constants";
 import { orderCommentSchema } from "./order";
 
@@ -35,10 +35,12 @@ const repairSchema = new Schema(
     },
     city: { type: String, enum: CITIES, required: true },
     status: { type: String, enum: ORDER_STATUSES, default: "Pending" },
+    // The handler takes the repair to an artisan (or elsewhere) and brings it back.
+    assignedHandler: { type: Schema.Types.ObjectId, ref: "Staff", default: null },
+    handlerStage: { type: String, enum: HANDLER_STAGES, default: null },
+    // Optional: the handler may hand it to an artisan, who then has their own stages.
     assignedArtisan: { type: Schema.Types.ObjectId, ref: "Staff", default: null },
     artisanStage: { type: String, enum: ARTISAN_STAGES, default: null },
-    dispatchMethod: { type: String, enum: DISPATCH_METHODS },
-    dispatchedByName: { type: String, trim: true },
     comments: { type: [orderCommentSchema], default: [] },
     createdBy: { type: Schema.Types.ObjectId, ref: "Staff", required: true },
     // Soft delete: a deleted repair stays in the database but is hidden everywhere.
