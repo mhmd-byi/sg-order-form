@@ -4,23 +4,27 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { OrderStatus } from "@/lib/constants";
+import { JOB_KINDS, type JobKind } from "@/lib/job-kind";
 
 export function StatusActionButton({
   orderNumber,
   targetStatus,
   label,
   variant = "primary",
+  kind = "order",
 }: {
+  // The order's number, or the repair's when kind is "repair".
   orderNumber: number;
   targetStatus: OrderStatus;
   label: string;
   variant?: "primary" | "secondary";
+  kind?: JobKind;
 }) {
   const router = useRouter();
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch(`/api/orders/${orderNumber}`, {
+      const response = await fetch(`${JOB_KINDS[kind].apiPath}/${orderNumber}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: targetStatus }),

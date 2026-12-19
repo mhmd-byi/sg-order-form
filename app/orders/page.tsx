@@ -3,6 +3,7 @@ import { OrderModel, ORDER_LIST_PROJECTION } from "@/lib/models/order";
 import { StaffModel } from "@/lib/models/staff";
 import { toOrderView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
+import { SectionTabs } from "@/app/_components/section-tabs";
 import { OrdersView } from "./_components/orders-view";
 import { ArtisanOrdersView } from "./_components/artisan-orders-view";
 
@@ -20,7 +21,7 @@ export default async function OrdersPage() {
       .lean();
     return (
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-8 pb-24 sm:pb-8">
-        <h1 className="mb-6 text-xl font-semibold">Orders</h1>
+        <SectionTabs active="orders" />
         <ArtisanOrdersView orders={docs.map(toOrderView)} />
       </main>
     );
@@ -34,7 +35,7 @@ export default async function OrdersPage() {
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-8 pb-24 sm:pb-8">
-      <h1 className="mb-6 text-xl font-semibold">Orders</h1>
+      <SectionTabs active="orders" />
       <OrdersView orders={docs.map(toOrderView)} artisans={artisans} isAdmin={session?.role === "admin"} />
     </main>
   );

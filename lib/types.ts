@@ -8,6 +8,7 @@ import type {
   City,
   ArtisanStage,
   DispatchMethod,
+  HandlerStage,
   StaffRole,
 } from "./constants";
 
@@ -39,6 +40,29 @@ export interface AdvancePaymentView {
   upiAmount?: number;
   goldGrams?: number;
   date: string;
+}
+
+export interface RepairView {
+  repairNumber: number;
+  customer: { name: string; phone: string; address: string };
+  itemType: ItemType;
+  metal: Metal;
+  weightGrams?: number;
+  repairDetails: string;
+  photoUrls: string[];
+  voiceNoteUrl?: string;
+  status: OrderStatus;
+  createdAt: string;
+  deliveryDate: string;
+  labDetails: string;
+  advancePayment?: AdvancePaymentView;
+  city: City;
+  signatureUrl?: string;
+  assignedHandler?: string;
+  handlerStage?: HandlerStage;
+  assignedArtisan?: string;
+  artisanStage?: ArtisanStage;
+  comments: OrderCommentView[];
 }
 
 export interface OrderView {
