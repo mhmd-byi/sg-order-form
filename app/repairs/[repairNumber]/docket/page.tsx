@@ -134,16 +134,6 @@ export default async function RepairDocketPage({
               )}
               {repair.repairDetails}
               <div className="mt-1 flex flex-wrap items-center gap-3 text-xs print:hidden">
-                {repair.videoUrl && (
-                  <a
-                    href={repair.videoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-brand hover:underline"
-                  >
-                    View video
-                  </a>
-                )}
                 {repair.voiceNoteUrl && <AudioPlayer src={repair.voiceNoteUrl} />}
               </div>
             </td>

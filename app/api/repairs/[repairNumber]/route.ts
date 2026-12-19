@@ -50,14 +50,14 @@ export async function PUT(
     return NextResponse.json({ error: "Repair not found" }, { status: 404 });
   }
 
-  // Setting a field to undefined removes it, e.g. a video that was taken off. The
-  // optional fields are listed out because they're missing from parsed.data when
-  // empty, and a missing key would leave the old value in place.
+  // Setting a field to undefined removes it, e.g. a voice note that was taken off.
+  // The optional fields are listed out because they're missing from parsed.data
+  // when empty, and a missing key would leave the old value in place.
   repair.set({
     ...parsed.data,
     weightGrams: parsed.data.weightGrams,
-    videoUrl: parsed.data.videoUrl,
     voiceNoteUrl: parsed.data.voiceNoteUrl,
+    advancePayment: parsed.data.advancePayment,
   });
   await repair.save();
 

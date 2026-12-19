@@ -30,7 +30,7 @@ export const orderItemSchema = z
     path: ["labourValue"],
   });
 
-const advancePaymentSchema = z
+export const advancePaymentSchema = z
   .object({
     cashAmount: z.coerce.number().positive("Cash amount must be greater than 0").optional(),
     upiAmount: z.coerce.number().positive("UPI amount must be greater than 0").optional(),

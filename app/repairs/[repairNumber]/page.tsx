@@ -138,12 +138,38 @@ export default async function RepairDetailPage({
             })}
           </p>
         </div>
+        {repair.labDetails && (
+          <div>
+            <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500">Lab</h2>
+            <p>{repair.labDetails}</p>
+          </div>
+        )}
         {repair.dispatchMethod && (
           <div>
             <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500">Dispatched by</h2>
             <p>
               {repair.dispatchMethod}
               {repair.dispatchMethod === "Pickup" && repair.dispatchedByName ? ` — ${repair.dispatchedByName}` : ""}
+            </p>
+          </div>
+        )}
+        {repair.advancePayment && (
+          <div>
+            <h2 className="mb-1 text-xs font-semibold uppercase text-zinc-500">Advance received</h2>
+            <p>
+              {[
+                repair.advancePayment.cashAmount != null ? `₹${repair.advancePayment.cashAmount} cash` : null,
+                repair.advancePayment.upiAmount != null ? `₹${repair.advancePayment.upiAmount} UPI` : null,
+                repair.advancePayment.goldGrams != null ? `${repair.advancePayment.goldGrams} g gold` : null,
+              ]
+                .filter(Boolean)
+                .join(" + ")}{" "}
+              on{" "}
+              {new Date(repair.advancePayment.date).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })}
             </p>
           </div>
         )}
@@ -174,11 +200,6 @@ export default async function RepairDetailPage({
             )}
             <p className="mt-1 text-zinc-600 dark:text-zinc-400">{repair.repairDetails}</p>
             <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
-              {repair.videoUrl && (
-                <a href={repair.videoUrl} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
-                  View video
-                </a>
-              )}
               {repair.voiceNoteUrl && <AudioPlayer src={repair.voiceNoteUrl} />}
             </div>
           </div>

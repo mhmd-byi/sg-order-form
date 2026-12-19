@@ -49,11 +49,12 @@ export interface RepairView {
   weightGrams?: number;
   repairDetails: string;
   photoUrls: string[];
-  videoUrl?: string;
   voiceNoteUrl?: string;
   status: OrderStatus;
   createdAt: string;
   deliveryDate: string;
+  labDetails: string;
+  advancePayment?: AdvancePaymentView;
   city: City;
   assignedArtisan?: string;
   artisanStage?: ArtisanStage;

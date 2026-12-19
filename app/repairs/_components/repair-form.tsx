@@ -6,10 +6,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { upload } from "@vercel/blob/client";
-import { ITEM_TYPES, METALS, type ItemType, type Metal } from "@/lib/constants";
+import {
+  ITEM_TYPES,
+  METALS,
+  type ItemType,
+  type Metal,
+} from "@/lib/constants";
 import { repairCreateSchema } from "@/lib/validation/repair";
 import type { RepairView } from "@/lib/types";
-import { compressVideo, MAX_VIDEO_SIZE_BYTES } from "@/app/orders/new/compress-video";
 
 interface RepairFormValues {
   customer: { name: string; phone: string; address: string };
@@ -18,10 +22,16 @@ interface RepairFormValues {
   weightGrams: number | "";
   repairDetails: string;
   deliveryDate: string;
+  labDetails: string;
+  advanceCash: number | "";
+  advanceUpi: number | "";
+  advanceGold: number | "";
+  advanceDate: string;
 }
 
 // Empty form for a new repair, or the saved repair's values when editing.
 function toFormValues(repair?: RepairView): RepairFormValues {
+  const advance = repair?.advancePayment;
   return {
     customer: repair?.customer ?? { name: "", phone: "", address: "" },
     itemType: repair?.itemType ?? "Ring",
@@ -30,6 +40,11 @@ function toFormValues(repair?: RepairView): RepairFormValues {
     repairDetails: repair?.repairDetails ?? "",
     // Date inputs want YYYY-MM-DD.
     deliveryDate: repair?.deliveryDate.slice(0, 10) ?? "",
+    labDetails: repair?.labDetails ?? "",
+    advanceCash: advance?.cashAmount ?? "",
+    advanceUpi: advance?.upiAmount ?? "",
+    advanceGold: advance?.goldGrams ?? "",
+    advanceDate: advance?.date.slice(0, 10) ?? "",
   };
 }
 
@@ -48,14 +63,11 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
   const queryClient = useQueryClient();
   const [defaultValues] = useState(() => toFormValues(repair));
   const [photoUrls, setPhotoUrls] = useState<string[]>(repair?.photoUrls ?? []);
-  const [videoUrl, setVideoUrl] = useState<string | undefined>(repair?.videoUrl);
   const [voiceNoteUrl, setVoiceNoteUrl] = useState<string | undefined>(repair?.voiceNoteUrl);
   const [photoStatus, setPhotoStatus] = useState<MediaStatus>();
-  const [videoStatus, setVideoStatus] = useState<MediaStatus>();
-  const [videoProgress, setVideoProgress] = useState(0);
   const [voiceStatus, setVoiceStatus] = useState<MediaStatus>();
   // Saving while a file is still compressing or uploading would drop it.
-  const isMediaBusy = !!(photoStatus || videoStatus || voiceStatus);
+  const isMediaBusy = !!(photoStatus || voiceStatus);
 
   const saveRepair = useMutation({
     mutationFn: async (payload: unknown) => {
@@ -91,9 +103,18 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
         weightGrams: value.weightGrams === "" ? undefined : value.weightGrams,
         repairDetails: value.repairDetails,
         photoUrls,
-        videoUrl,
         voiceNoteUrl,
         deliveryDate: value.deliveryDate,
+        labDetails: value.labDetails,
+        advancePayment:
+          (value.advanceCash !== "" || value.advanceUpi !== "" || value.advanceGold !== "") && value.advanceDate
+            ? {
+                cashAmount: value.advanceCash === "" ? undefined : value.advanceCash,
+                upiAmount: value.advanceUpi === "" ? undefined : value.advanceUpi,
+                goldGrams: value.advanceGold === "" ? undefined : value.advanceGold,
+                date: value.advanceDate,
+              }
+            : undefined,
       };
       const parsed = repairCreateSchema.safeParse(payload);
       if (!parsed.success) {
@@ -138,39 +159,6 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
       toast.error("Upload failed");
     } finally {
       setPhotoStatus(undefined);
-    }
-  }
-
-  async function handleVideoChange(file: File | undefined) {
-    if (!file) return;
-
-    let fileToUpload = file;
-    if (file.size > MAX_VIDEO_SIZE_BYTES) {
-      setVideoStatus("compressing");
-      setVideoProgress(0);
-      try {
-        fileToUpload = await compressVideo(file, (progress) => setVideoProgress(Math.round(progress * 100)));
-      } catch {
-        // Unsupported on this device — falls through to the size check below.
-      }
-      if (fileToUpload.size > MAX_VIDEO_SIZE_BYTES) {
-        toast.error("Video is over 50 MB and couldn't be compressed enough. Please record a shorter video.");
-        setVideoStatus(undefined);
-        return;
-      }
-    }
-
-    setVideoStatus("uploading");
-    try {
-      const blob = await upload(`repairs/video-${Date.now()}-${fileToUpload.name}`, fileToUpload, {
-        access: "public",
-        handleUploadUrl: "/api/upload",
-      });
-      setVideoUrl(blob.url);
-    } catch {
-      toast.error("Upload failed");
-    } finally {
-      setVideoStatus(undefined);
     }
   }
 
@@ -250,6 +238,106 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
       </section>
 
       <section className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
+        <h2 className="mb-4 text-sm font-semibold text-zinc-500">Order Details</h2>
+        <div className="grid grid-cols-2 gap-4">
+          <form.Field name="deliveryDate">
+            {(field) => (
+              <div>
+                <label className="mb-1 block text-sm font-medium">Delivery date</label>
+                <input
+                  type="date"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                  required
+                  className={inputClass}
+                />
+              </div>
+            )}
+          </form.Field>
+          <form.Field name="labDetails">
+            {(field) => (
+              <div>
+                <label className="mb-1 block text-sm font-medium">Lab (hallmarking/assay)</label>
+                <input
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                  placeholder="Optional"
+                  className={inputClass}
+                />
+              </div>
+            )}
+          </form.Field>
+          <form.Field name="advanceCash">
+            {(field) => (
+              <div>
+                <label className="mb-1 block text-sm font-medium">Advance cash (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value === "" ? "" : Number(e.target.value))}
+                  onBlur={field.handleBlur}
+                  placeholder="Optional"
+                  className={inputClass}
+                />
+              </div>
+            )}
+          </form.Field>
+          <form.Field name="advanceUpi">
+            {(field) => (
+              <div>
+                <label className="mb-1 block text-sm font-medium">Advance UPI (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value === "" ? "" : Number(e.target.value))}
+                  onBlur={field.handleBlur}
+                  placeholder="Optional"
+                  className={inputClass}
+                />
+              </div>
+            )}
+          </form.Field>
+          <form.Field name="advanceGold">
+            {(field) => (
+              <div>
+                <label className="mb-1 block text-sm font-medium">Advance gold (grams)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value === "" ? "" : Number(e.target.value))}
+                  onBlur={field.handleBlur}
+                  placeholder="Optional"
+                  className={inputClass}
+                />
+              </div>
+            )}
+          </form.Field>
+          <form.Field name="advanceDate">
+            {(field) => (
+              <div>
+                <label className="mb-1 block text-sm font-medium">Advance date</label>
+                <input
+                  type="date"
+                  value={field.state.value}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                  onBlur={field.handleBlur}
+                  className={inputClass}
+                />
+              </div>
+            )}
+          </form.Field>
+        </div>
+      </section>
+
+      <section className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
         <h2 className="mb-4 text-sm font-semibold text-zinc-500">Repair Details</h2>
         <div className="grid grid-cols-2 gap-4">
           <form.Field name="itemType">
@@ -305,21 +393,6 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
               </div>
             )}
           </form.Field>
-          <form.Field name="deliveryDate">
-            {(field) => (
-              <div>
-                <label className="mb-1 block text-sm font-medium">Delivery date</label>
-                <input
-                  type="date"
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  onBlur={field.handleBlur}
-                  required
-                  className={inputClass}
-                />
-              </div>
-            )}
-          </form.Field>
           <form.Field name="repairDetails">
             {(field) => (
               <div className="col-span-2">
@@ -339,7 +412,7 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
       </section>
 
       <section className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-        <h2 className="mb-4 text-sm font-semibold text-zinc-500">Photos, Video & Voice Note</h2>
+        <h2 className="mb-4 text-sm font-semibold text-zinc-500">Photos & Voice Note</h2>
         <div className="space-y-5">
           <div>
             <label className="mb-1 block text-sm font-medium">Photos</label>
@@ -390,43 +463,6 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-
-          <div>
-            <label className="mb-1 block text-sm font-medium">Video</label>
-            <div className="flex flex-wrap gap-2">
-              <label className={pickerClass}>
-                Record video
-                <input
-                  type="file"
-                  accept="video/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={(e) => handleVideoChange(e.target.files?.[0])}
-                />
-              </label>
-              <label className={pickerClass}>
-                Upload video
-                <input
-                  type="file"
-                  accept="video/*"
-                  className="hidden"
-                  onChange={(e) => handleVideoChange(e.target.files?.[0])}
-                />
-              </label>
-            </div>
-            {videoStatus === "compressing" && (
-              <p className="mt-1 text-xs text-zinc-500">Compressing video… {videoProgress}%</p>
-            )}
-            {videoStatus === "uploading" && <p className="mt-1 text-xs text-zinc-500">Uploading…</p>}
-            {videoUrl && !videoStatus && (
-              <p className="mt-1 text-xs text-green-600">
-                Video attached{" "}
-                <button type="button" onClick={() => setVideoUrl(undefined)} className="text-zinc-500 underline">
-                  Remove
-                </button>
-              </p>
             )}
           </div>
 

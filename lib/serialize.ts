@@ -10,7 +10,7 @@ import type {
   DispatchMethod,
   StaffRole,
 } from "./constants";
-import type { OrderView, RepairView } from "./types";
+import type { AdvancePaymentView, OrderView, RepairView } from "./types";
 
 interface OrderDocLike {
   orderNumber: number;
@@ -58,6 +58,17 @@ interface OrderDocLike {
   }> | null;
 }
 
+function toAdvancePaymentView(advance: OrderDocLike["advancePayment"]): AdvancePaymentView | undefined {
+  return advance?.date != null && (advance.cashAmount != null || advance.upiAmount != null || advance.goldGrams != null)
+    ? {
+        cashAmount: advance.cashAmount ?? undefined,
+        upiAmount: advance.upiAmount ?? undefined,
+        goldGrams: advance.goldGrams ?? undefined,
+        date: new Date(advance.date).toISOString(),
+      }
+    : undefined;
+}
+
 export function toOrderView(doc: OrderDocLike): OrderView {
   return {
     orderNumber: doc.orderNumber,
@@ -88,16 +99,7 @@ export function toOrderView(doc: OrderDocLike): OrderView {
     rateValue: doc.rateValue ?? undefined,
     ratePurity: doc.ratePurity ?? undefined,
     city: doc.city,
-    advancePayment:
-      doc.advancePayment?.date != null &&
-      (doc.advancePayment?.cashAmount != null || doc.advancePayment?.upiAmount != null || doc.advancePayment?.goldGrams != null)
-        ? {
-            cashAmount: doc.advancePayment.cashAmount ?? undefined,
-            upiAmount: doc.advancePayment.upiAmount ?? undefined,
-            goldGrams: doc.advancePayment.goldGrams ?? undefined,
-            date: new Date(doc.advancePayment.date).toISOString(),
-          }
-        : undefined,
+    advancePayment: toAdvancePaymentView(doc.advancePayment),
     assignedArtisan: doc.assignedArtisan ? doc.assignedArtisan.toString() : undefined,
     artisanStage: doc.artisanStage ?? undefined,
     dispatchMethod: doc.dispatchMethod ?? undefined,
@@ -121,11 +123,12 @@ interface RepairDocLike {
   weightGrams?: number | null;
   repairDetails: string;
   photoUrls?: string[] | null;
-  videoUrl?: string | null;
   voiceNoteUrl?: string | null;
   status?: OrderStatus | null;
   createdAt: Date | string;
   deliveryDate: Date | string;
+  labDetails?: string | null;
+  advancePayment?: OrderDocLike["advancePayment"];
   city: City;
   assignedArtisan?: { toString(): string } | null;
   artisanStage?: ArtisanStage | null;
@@ -147,11 +150,12 @@ export function toRepairView(doc: RepairDocLike): RepairView {
     weightGrams: doc.weightGrams ?? undefined,
     repairDetails: doc.repairDetails,
     photoUrls: doc.photoUrls ?? [],
-    videoUrl: doc.videoUrl ?? undefined,
     voiceNoteUrl: doc.voiceNoteUrl ?? undefined,
     status: doc.status ?? "Pending",
     createdAt: new Date(doc.createdAt).toISOString(),
     deliveryDate: new Date(doc.deliveryDate).toISOString(),
+    labDetails: doc.labDetails ?? "",
+    advancePayment: toAdvancePaymentView(doc.advancePayment),
     city: doc.city,
     assignedArtisan: doc.assignedArtisan ? doc.assignedArtisan.toString() : undefined,
     artisanStage: doc.artisanStage ?? undefined,
