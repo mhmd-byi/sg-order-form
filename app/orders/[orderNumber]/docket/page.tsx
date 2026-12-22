@@ -38,7 +38,8 @@ export default async function OrderDocketPage({
   const nextStage = currentStage ? NEXT_ARTISAN_STAGE[currentStage] : null;
 
   const STAGE_ACTION_LABELS: Record<ArtisanStage, string> = {
-    Accepted: "",
+    WaitingToAccept: "",
+    Accepted: "Accept order",
     Started: "Start work",
     Completed: "Mark completed",
     Dispatched: "Dispatch to showroom",

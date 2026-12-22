@@ -21,6 +21,7 @@ import { PhotoThumbnail } from "@/app/orders/_components/photo-thumbnail";
 import { AudioPlayer } from "@/app/orders/_components/audio-player";
 
 const ARTISAN_ACTION_LABELS: Record<ArtisanStage, string> = {
+  WaitingToAccept: "",
   Accepted: "",
   Started: "Start work",
   Completed: "Mark completed",

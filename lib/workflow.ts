@@ -70,8 +70,9 @@ export async function patchWorkflow({
   // artisan. Order creation no longer takes an artisan, and artisans
   // otherwise get orders by self-picking (Path 2 below), so this is the only
   // way an order's assignee is set or changed by anyone but the artisan
-  // themselves. A reassignment resets artisanStage to Accepted since the
-  // newly-assigned artisan hasn't done any of the prior work.
+  // themselves. The artisan starts at WaitingToAccept and has to accept it
+  // (Path 1) before work begins. A reassignment resets the stage the same way,
+  // since the newly-assigned artisan hasn't done any of the prior work.
   if (body.assignedArtisan !== undefined) {
     if (session.role !== "admin") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -93,7 +94,7 @@ export async function patchWorkflow({
 
     const update: { assignedArtisan: string; artisanStage: ArtisanStage; status?: OrderStatus } = {
       assignedArtisan: parsedAssign.data.assignedArtisan,
-      artisanStage: "Accepted",
+      artisanStage: "WaitingToAccept",
     };
     if (fromStatus === "Pending") {
       update.status = "InProgress";
@@ -110,8 +111,8 @@ export async function patchWorkflow({
     return NextResponse.json({ order: updated });
   }
 
-  // Path 1: advancing the artisan's own sub-stage (Accepted -> Started ->
-  // Completed -> Dispatched). Only the assigned artisan, only one step at a
+  // Path 1: advancing the artisan's own sub-stage (WaitingToAccept -> Accepted
+  // -> Started -> Completed -> Dispatched). Only the assigned artisan, only one step at a
   // time. Reaching Dispatched also flips the order's top-level status to
   // Ready, same as the old single "mark delivered to showroom" action did.
   if (body.artisanStage !== undefined) {

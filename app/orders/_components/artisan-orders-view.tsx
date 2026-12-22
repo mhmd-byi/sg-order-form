@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ARTISAN_STAGE_LABELS } from "@/lib/constants";
 import type { OrderView } from "@/lib/types";
 import { StatusBadge } from "./status-badge";
 import { OrderPhotosButton } from "./order-photos-button";
@@ -45,6 +46,7 @@ export function ArtisanOrdersView({ orders }: { orders: OrderView[] }) {
               <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Order Date</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Delivery Date</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Status</th>
+              <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Stage</th>
               <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400"></th>
             </tr>
           </thead>
@@ -78,6 +80,13 @@ export function ArtisanOrdersView({ orders }: { orders: OrderView[] }) {
                   <StatusBadge status={order.status} />
                 </td>
                 <td className="px-4 py-3">
+                  {order.status === "InProgress" ? (
+                    ARTISAN_STAGE_LABELS[order.artisanStage ?? "Accepted"]
+                  ) : (
+                    <span className="text-zinc-400">—</span>
+                  )}
+                </td>
+                <td className="px-4 py-3">
                   <Link href={`/orders/${order.orderNumber}/docket`} className="text-brand hover:underline">
                     View docket
                   </Link>
@@ -86,7 +95,7 @@ export function ArtisanOrdersView({ orders }: { orders: OrderView[] }) {
             ))}
             {visibleOrders.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-zinc-500">
+                <td colSpan={6} className="px-4 py-8 text-center text-zinc-500">
                   {tab === "current" ? "No current orders." : "No past orders."}
                 </td>
               </tr>

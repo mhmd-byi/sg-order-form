@@ -56,14 +56,15 @@ export type SizeUnit = (typeof SIZE_UNITS)[number];
 export const CITIES = ["Indore", "Ratlam"] as const;
 export type City = (typeof CITIES)[number];
 
-// An artisan's sub-workflow while an order is InProgress. Entered
-// automatically at "Accepted" the moment an order is picked/assigned to
-// them — reaching "Dispatched" is what moves the order's top-level status
-// from InProgress to Ready.
-export const ARTISAN_STAGES = ["Accepted", "Started", "Completed", "Dispatched"] as const;
+// An artisan's sub-workflow while an order is InProgress. An order assigned to
+// an artisan by admin starts at "WaitingToAccept" until they accept it; one an
+// artisan picks themselves starts at "Accepted". Reaching "Dispatched" is what
+// moves the order's top-level status from InProgress to Ready.
+export const ARTISAN_STAGES = ["WaitingToAccept", "Accepted", "Started", "Completed", "Dispatched"] as const;
 export type ArtisanStage = (typeof ARTISAN_STAGES)[number];
 
 export const ARTISAN_STAGE_LABELS: Record<ArtisanStage, string> = {
+  WaitingToAccept: "Waiting to be accepted",
   Accepted: "Accepted",
   Started: "Started",
   Completed: "Completed",
@@ -71,6 +72,7 @@ export const ARTISAN_STAGE_LABELS: Record<ArtisanStage, string> = {
 };
 
 export const NEXT_ARTISAN_STAGE: Record<ArtisanStage, ArtisanStage | null> = {
+  WaitingToAccept: "Accepted",
   Accepted: "Started",
   Started: "Completed",
   Completed: "Dispatched",
@@ -105,6 +107,7 @@ export const NEXT_HANDLER_STAGE: Record<HandlerStage, HandlerStage | null> = {
 // On a repair the artisan's steps stop at Completed: the handler brings it back,
 // so there is no "Dispatched" step.
 export const NEXT_REPAIR_ARTISAN_STAGE: Record<ArtisanStage, ArtisanStage | null> = {
+  WaitingToAccept: null, // repairs go straight to Accepted when an artisan is assigned
   Accepted: "Started",
   Started: "Completed",
   Completed: null,

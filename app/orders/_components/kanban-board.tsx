@@ -15,12 +15,17 @@ async function fetchOrders(): Promise<OrderView[]> {
 }
 
 // The board splits "InProgress" into one column per artisan stage
-// (Accepted/Started/Completed) so admin can see exactly where each order sits
+// (Waiting to be accepted/Accepted/Started/Completed) so admin can see exactly where each order sits
 // in the workshop, not just that it's "in progress" somewhere. "Dispatched"
 // isn't one of these sub-columns: reaching it flips the order's top-level
 // status straight to Ready, so it never appears as an InProgress order.
 const BOARD_COLUMNS: Array<{ key: string; label: string; match: (order: OrderView) => boolean }> = [
   { key: "Pending", label: ORDER_STATUS_LABELS.Pending, match: (order) => order.status === "Pending" },
+  {
+    key: "WaitingToAccept",
+    label: ARTISAN_STAGE_LABELS.WaitingToAccept,
+    match: (order) => order.status === "InProgress" && order.artisanStage === "WaitingToAccept",
+  },
   {
     key: "Accepted",
     label: ARTISAN_STAGE_LABELS.Accepted,
