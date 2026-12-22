@@ -55,13 +55,12 @@ export async function PUT(
     return NextResponse.json({ error: "Repair not found" }, { status: 404 });
   }
 
-  // Setting a field to undefined removes it, e.g. a voice note that was taken off.
-  // The optional fields are listed out because they're missing from parsed.data
-  // when empty, and a missing key would leave the old value in place.
+  // Setting a field to undefined removes it, e.g. an advance that was cleared.
+  // advancePayment is listed out because it's missing from parsed.data when
+  // empty, and a missing key would leave the old value in place. The items are
+  // replaced as a whole, so a weight or voice note taken off one is just absent.
   repair.set({
     ...parsed.data,
-    weightGrams: parsed.data.weightGrams,
-    voiceNoteUrl: parsed.data.voiceNoteUrl,
     advancePayment: parsed.data.advancePayment,
   });
   // The signature pad starts empty, so keep the original unless a new one was drawn.

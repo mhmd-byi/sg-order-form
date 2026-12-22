@@ -39,7 +39,7 @@ const features = tableFeatures({
 
 const helper = createColumnHelper<typeof features, RepairView>();
 
-const GLOBAL_FILTER_COLUMNS = new Set(["repairNumber", "customerName", "customerPhone", "itemType"]);
+const GLOBAL_FILTER_COLUMNS = new Set(["repairNumber", "customerName", "customerPhone", "itemsSummary"]);
 
 function buildColumns(
   handlerNameById: Map<string, string>,
@@ -54,7 +54,7 @@ function buildColumns(
       cell: ({ getValue, row }) => (
         <div className="flex items-center gap-1">
           <span className="whitespace-nowrap font-medium">RP-{getValue()}</span>
-          <OrderPhotosButton orderNumber={getValue()} urls={row.original.photoUrls} kind="repair" />
+          <OrderPhotosButton orderNumber={getValue()} urls={row.original.items.flatMap((item) => item.photoUrls)} kind="repair" />
         </div>
       ),
     }),
@@ -68,9 +68,9 @@ function buildColumns(
       header: "Phone",
       enableSorting: false,
     }),
-    helper.accessor((row) => row.itemType, {
-      id: "itemType",
-      header: "Item",
+    helper.accessor((row) => row.items.map((item) => item.itemType).join(", "), {
+      id: "itemsSummary",
+      header: "Items",
       enableSorting: false,
     }),
     helper.accessor((row) => row.status, {

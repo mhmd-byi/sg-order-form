@@ -6,18 +6,22 @@ const repairAdvanceSchema = z.object({
   date: z.coerce.date("Enter the advance date"),
 });
 
-export const repairCreateSchema = z.object({
-  customer: z.object({
-    name: z.string().min(1, "Customer name is required"),
-    phone: z.string().min(1, "Phone number is required"),
-    address: z.string().optional().default(""),
-  }),
+const repairItemSchema = z.object({
   itemType: z.enum(ITEM_TYPES),
   metal: z.enum(METALS),
   weightGrams: z.coerce.number().positive("Weight must be greater than 0").optional(),
   repairDetails: z.string().trim().min(1, "Describe what needs to be repaired"),
   photoUrls: z.array(z.url()).optional().default([]),
   voiceNoteUrl: z.url().optional(),
+});
+
+export const repairCreateSchema = z.object({
+  customer: z.object({
+    name: z.string().min(1, "Customer name is required"),
+    phone: z.string().min(1, "Phone number is required"),
+    address: z.string().optional().default(""),
+  }),
+  items: z.array(repairItemSchema).min(1, "Add at least one item"),
   deliveryDate: z.coerce.date("Delivery date is required"),
   labDetails: z.string().optional().default(""),
   advancePayment: repairAdvanceSchema.optional(),

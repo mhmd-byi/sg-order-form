@@ -9,8 +9,21 @@ import {
 } from "../constants";
 import { orderCommentSchema } from "./order";
 
-// A repair follows the same workflow as an order (status, artisan, stages,
-// comments) but has a single item and fewer fields.
+// One piece being repaired. Photos and the voice note belong to the item.
+const repairItemSchema = new Schema(
+  {
+    itemType: { type: String, enum: ITEM_TYPES, required: true },
+    metal: { type: String, enum: METALS, required: true },
+    weightGrams: { type: Number, min: 0 },
+    repairDetails: { type: String, required: true, trim: true },
+    photoUrls: { type: [String], default: [] },
+    voiceNoteUrl: { type: String },
+  },
+  { _id: false },
+);
+
+// A repair follows the same workflow as an order (status, handler, artisan,
+// stages, comments) but with fewer fields per item.
 const repairSchema = new Schema(
   {
     repairNumber: { type: Number, required: true, unique: true },
@@ -19,12 +32,16 @@ const repairSchema = new Schema(
       phone: { type: String, required: true, trim: true },
       address: { type: String, trim: true, default: "" },
     },
-    itemType: { type: String, enum: ITEM_TYPES, required: true },
-    metal: { type: String, enum: METALS, required: true },
-    weightGrams: { type: Number, min: 0 },
-    repairDetails: { type: String, required: true, trim: true },
-    photoUrls: { type: [String], default: [] },
-    voiceNoteUrl: { type: String },
+    // Repairs saved before multi-item support kept one item's fields at the top
+    // level (itemType, metal, …); toRepairView still reads those.
+    items: {
+      type: [repairItemSchema],
+      required: true,
+      validate: {
+        validator: (items: unknown[]) => items.length > 0,
+        message: "A repair needs at least one item.",
+      },
+    },
     // The customer's drawn signature, as an inline data: URL (see the order model).
     signatureUrl: { type: String },
     deliveryDate: { type: Date, required: true },

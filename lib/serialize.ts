@@ -11,7 +11,7 @@ import type {
   HandlerStage,
   StaffRole,
 } from "./constants";
-import type { AdvancePaymentView, OrderView, RepairView } from "./types";
+import type { AdvancePaymentView, OrderView, RepairItemView, RepairView } from "./types";
 
 interface OrderDocLike {
   orderNumber: number;
@@ -116,15 +116,21 @@ export function toOrderView(doc: OrderDocLike): OrderView {
   };
 }
 
-interface RepairDocLike {
-  repairNumber: number;
-  customer: { name: string; phone: string; address?: string | null };
+interface RepairItemDocLike {
   itemType: ItemType;
   metal: Metal;
   weightGrams?: number | null;
   repairDetails: string;
   photoUrls?: string[] | null;
   voiceNoteUrl?: string | null;
+}
+
+// The item fields at the top level are how repairs were saved before they could
+// have several items; see toRepairView.
+interface RepairDocLike extends Partial<RepairItemDocLike> {
+  repairNumber: number;
+  customer: { name: string; phone: string; address?: string | null };
+  items?: RepairItemDocLike[] | null;
   status?: OrderStatus | null;
   createdAt: Date | string;
   deliveryDate: Date | string;
@@ -139,7 +145,34 @@ interface RepairDocLike {
   comments?: OrderDocLike["comments"];
 }
 
+function toRepairItemView(item: RepairItemDocLike): RepairItemView {
+  return {
+    itemType: item.itemType,
+    metal: item.metal,
+    weightGrams: item.weightGrams ?? undefined,
+    repairDetails: item.repairDetails,
+    photoUrls: item.photoUrls ?? [],
+    voiceNoteUrl: item.voiceNoteUrl ?? undefined,
+  };
+}
+
 export function toRepairView(doc: RepairDocLike): RepairView {
+  // Older repairs have no items array: their one item sits on the document itself.
+  const items: RepairItemDocLike[] =
+    doc.items && doc.items.length > 0
+      ? doc.items
+      : doc.itemType && doc.metal && doc.repairDetails
+        ? [
+            {
+              itemType: doc.itemType,
+              metal: doc.metal,
+              weightGrams: doc.weightGrams,
+              repairDetails: doc.repairDetails,
+              photoUrls: doc.photoUrls,
+              voiceNoteUrl: doc.voiceNoteUrl,
+            },
+          ]
+        : [];
   return {
     repairNumber: doc.repairNumber,
     customer: {
@@ -147,12 +180,7 @@ export function toRepairView(doc: RepairDocLike): RepairView {
       phone: doc.customer.phone,
       address: doc.customer.address ?? "",
     },
-    itemType: doc.itemType,
-    metal: doc.metal,
-    weightGrams: doc.weightGrams ?? undefined,
-    repairDetails: doc.repairDetails,
-    photoUrls: doc.photoUrls ?? [],
-    voiceNoteUrl: doc.voiceNoteUrl ?? undefined,
+    items: items.map(toRepairItemView),
     status: doc.status ?? "Pending",
     createdAt: new Date(doc.createdAt).toISOString(),
     deliveryDate: new Date(doc.deliveryDate).toISOString(),

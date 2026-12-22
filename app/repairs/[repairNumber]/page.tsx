@@ -208,33 +208,37 @@ export default async function RepairDetailPage({
       </section>
 
       <section>
-        <h2 className="mb-3 text-sm font-semibold text-zinc-500">Item</h2>
-        <div className="flex gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
-          {repair.photoUrls.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {repair.photoUrls.map((url, photoIndex) => (
-                <PhotoThumbnail
-                  key={photoIndex}
-                  src={url}
-                  alt={repair.itemType}
-                  size={80}
-                  className="h-20 w-20 rounded-md object-cover"
-                />
-              ))}
+        <h2 className="mb-3 text-sm font-semibold text-zinc-500">Items</h2>
+        <div className="space-y-4">
+          {repair.items.map((item, index) => (
+            <div key={index} className="flex gap-4 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+              {item.photoUrls.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {item.photoUrls.map((url, photoIndex) => (
+                    <PhotoThumbnail
+                      key={photoIndex}
+                      src={url}
+                      alt={item.itemType}
+                      size={80}
+                      className="h-20 w-20 rounded-md object-cover"
+                    />
+                  ))}
+                </div>
+              )}
+              <div className="flex-1 text-sm">
+                <p className="font-medium">
+                  {item.itemType} — {item.metal}
+                </p>
+                {item.weightGrams != null && (
+                  <p className="text-zinc-600 dark:text-zinc-400">{item.weightGrams} g</p>
+                )}
+                <p className="mt-1 text-zinc-600 dark:text-zinc-400">{item.repairDetails}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
+                  {item.voiceNoteUrl && <AudioPlayer src={item.voiceNoteUrl} />}
+                </div>
+              </div>
             </div>
-          )}
-          <div className="flex-1 text-sm">
-            <p className="font-medium">
-              {repair.itemType} — {repair.metal}
-            </p>
-            {repair.weightGrams != null && (
-              <p className="text-zinc-600 dark:text-zinc-400">{repair.weightGrams} g</p>
-            )}
-            <p className="mt-1 text-zinc-600 dark:text-zinc-400">{repair.repairDetails}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
-              {repair.voiceNoteUrl && <AudioPlayer src={repair.voiceNoteUrl} />}
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 

@@ -75,7 +75,7 @@ export function RepairsBoard({ initialRepairs }: { initialRepairs: RepairView[] 
                   </div>
                   <p className="text-zinc-600 dark:text-zinc-400">{repair.customer.name}</p>
                   <p className="mt-1 text-xs text-zinc-500">
-                    {repair.itemType} · Due{" "}
+                    {repair.items.map((item) => item.itemType).join(", ")} · Due{" "}
                     {new Date(repair.deliveryDate).toLocaleDateString("en-IN", {
                       day: "2-digit",
                       month: "short",

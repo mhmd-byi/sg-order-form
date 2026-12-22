@@ -48,15 +48,19 @@ export interface RepairAdvanceView {
   date: string;
 }
 
-export interface RepairView {
-  repairNumber: number;
-  customer: { name: string; phone: string; address: string };
+export interface RepairItemView {
   itemType: ItemType;
   metal: Metal;
   weightGrams?: number;
   repairDetails: string;
   photoUrls: string[];
   voiceNoteUrl?: string;
+}
+
+export interface RepairView {
+  repairNumber: number;
+  customer: { name: string; phone: string; address: string };
+  items: RepairItemView[];
   status: OrderStatus;
   createdAt: string;
   deliveryDate: string;

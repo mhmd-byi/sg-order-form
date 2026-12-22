@@ -57,7 +57,7 @@ export function AssignedRepairsView({ repairs, role }: { repairs: RepairView[]; 
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1">
                     <span className="whitespace-nowrap font-medium">RP-{repair.repairNumber}</span>
-                    <OrderPhotosButton orderNumber={repair.repairNumber} urls={repair.photoUrls} kind="repair" />
+                    <OrderPhotosButton orderNumber={repair.repairNumber} urls={repair.items.flatMap((item) => item.photoUrls)} kind="repair" />
                   </div>
                 </td>
                 <td className="px-4 py-3">

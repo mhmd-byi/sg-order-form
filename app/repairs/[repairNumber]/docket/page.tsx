@@ -148,36 +148,38 @@ export default async function RepairDocketPage({
           </tr>
         </thead>
         <tbody>
-          <tr className="border-b border-zinc-300 align-top">
-            <td className="py-3 pr-4">
-              {repair.itemType} — {repair.metal}
-              {repair.weightGrams != null && (
-                <>
-                  <br />
-                  {repair.weightGrams} g
-                </>
-              )}
-            </td>
-            <td className="py-3">
-              {repair.photoUrls.length > 0 && (
-                <div className="mb-2 flex flex-wrap gap-2">
-                  {repair.photoUrls.map((url, photoIndex) => (
-                    <PhotoThumbnail
-                      key={photoIndex}
-                      src={url}
-                      alt={repair.itemType}
-                      size={64}
-                      className="h-16 w-16 object-cover"
-                    />
-                  ))}
+          {repair.items.map((item, index) => (
+            <tr key={index} className="border-b border-zinc-300 align-top">
+              <td className="py-3 pr-4">
+                {index + 1}. {item.itemType} — {item.metal}
+                {item.weightGrams != null && (
+                  <>
+                    <br />
+                    {item.weightGrams} g
+                  </>
+                )}
+              </td>
+              <td className="py-3">
+                {item.photoUrls.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-2">
+                    {item.photoUrls.map((url, photoIndex) => (
+                      <PhotoThumbnail
+                        key={photoIndex}
+                        src={url}
+                        alt={item.itemType}
+                        size={64}
+                        className="h-16 w-16 object-cover"
+                      />
+                    ))}
+                  </div>
+                )}
+                {item.repairDetails}
+                <div className="mt-1 flex flex-wrap items-center gap-3 text-xs print:hidden">
+                  {item.voiceNoteUrl && <AudioPlayer src={item.voiceNoteUrl} />}
                 </div>
-              )}
-              {repair.repairDetails}
-              <div className="mt-1 flex flex-wrap items-center gap-3 text-xs print:hidden">
-                {repair.voiceNoteUrl && <AudioPlayer src={repair.voiceNoteUrl} />}
-              </div>
-            </td>
-          </tr>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
 

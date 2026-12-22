@@ -45,6 +45,7 @@ function RepairFormSheet({ repair, copyLabel }: { repair: RepairView; copyLabel:
       <table className="mt-[2mm] w-full border-collapse text-left text-[9.5pt]">
         <thead>
           <tr className="bg-zinc-100 text-[7.5pt] uppercase tracking-wide text-zinc-600">
+            <th className={`${cell} w-[6mm]`}>#</th>
             <th className={cell}>Item</th>
             <th className={cell}>Metal</th>
             <th className={cell}>Wt (g)</th>
@@ -53,15 +54,18 @@ function RepairFormSheet({ repair, copyLabel }: { repair: RepairView; copyLabel:
           </tr>
         </thead>
         <tbody>
-          <tr className="align-top">
-            <td className={`${cell} font-medium`}>{repair.itemType}</td>
-            <td className={cell}>{repair.metal}</td>
-            <td className={cell}>{repair.weightGrams ?? "—"}</td>
-            <td className={cell}>{repair.repairDetails}</td>
-            <td className={cell}>
-              <PrintPhotos urls={repair.photoUrls} alt={repair.itemType} />
-            </td>
-          </tr>
+          {repair.items.map((item, index) => (
+            <tr key={index} className="align-top">
+              <td className={cell}>{index + 1}</td>
+              <td className={`${cell} font-medium`}>{item.itemType}</td>
+              <td className={cell}>{item.metal}</td>
+              <td className={cell}>{item.weightGrams ?? "—"}</td>
+              <td className={cell}>{item.repairDetails}</td>
+              <td className={cell}>
+                <PrintPhotos urls={item.photoUrls} alt={item.itemType} />
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
 
