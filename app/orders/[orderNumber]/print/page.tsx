@@ -11,6 +11,7 @@ import {
   PrintHeader,
   PrintPhotos,
   PrintSheet,
+  ORDER_TERMS,
   cell,
   formatDate,
 } from "../../_components/print-form-parts";
@@ -94,7 +95,7 @@ function OrderFormSheet({ order, copyLabel }: { order: OrderView; copyLabel: str
         </tbody>
       </table>
 
-      <PrintFooter signatureUrl={order.signatureUrl} />
+      <PrintFooter signatureUrl={order.signatureUrl} terms={ORDER_TERMS} />
     </PrintCopy>
   );
 }

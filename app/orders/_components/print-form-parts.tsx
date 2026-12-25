@@ -19,6 +19,14 @@ const GSTIN = "23ATEPR3243D1Z2";
 const CONTACT_LANDLINE = "0731-4218352";
 const CONTACT_MOBILE = "+91 96445 15253";
 const MAX_PRINT_PHOTOS = 2;
+// The terms printed at the foot of the shop's paper order sheet. Repairs have
+// no gold rate, so they leave out the first one.
+const PICKUP_TERMS = [
+  "This store is not responsible for articles leftover 15 days.",
+  "No articles can be picked-up without this receipt.",
+];
+export const ORDER_TERMS = ["85% Payment advance to fix the Gold Rate.", ...PICKUP_TERMS];
+export const REPAIR_TERMS = PICKUP_TERMS;
 
 export const cell = "border border-zinc-300 px-[1.5mm] py-[1mm]";
 
@@ -95,22 +103,35 @@ export function PrintPhotos({ urls, alt }: { urls: string[]; alt: string }) {
 }
 
 // signatureUrl is the customer's drawn signature, when the form has one.
-export function PrintFooter({ signatureUrl }: { signatureUrl?: string }) {
+// terms is ORDER_TERMS or REPAIR_TERMS.
+export function PrintFooter({ signatureUrl, terms }: { signatureUrl?: string; terms: string[] }) {
   return (
-    <footer className="mt-auto flex items-end justify-between gap-[10mm] pt-[3mm]">
-      <div className="w-[55mm] text-center">
-        <div className="flex h-[11mm] items-end justify-center border-b border-zinc-800">
-          {signatureUrl && (
-            // Inline data: URL from the signature pad — nothing for next/image to optimize.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={signatureUrl} alt="Customer signature" className="max-h-full w-auto object-contain" />
-          )}
+    <footer className="mt-auto pt-[3mm]">
+      <div className="flex items-end justify-between gap-[10mm]">
+        <div className="w-[55mm] text-center">
+          <div className="flex h-[11mm] items-end justify-center border-b border-zinc-800">
+            {signatureUrl && (
+              // Inline data: URL from the signature pad — nothing for next/image to optimize.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={signatureUrl} alt="Customer signature" className="max-h-full w-auto object-contain" />
+            )}
+          </div>
+          <p className="mt-[0.5mm] text-[8pt] text-zinc-600">Customer signature</p>
         </div>
-        <p className="mt-[0.5mm] text-[8pt] text-zinc-600">Customer signature</p>
+        <div className="w-[55mm] text-center">
+          <div className="h-[11mm] border-b border-zinc-800" />
+          <p className="mt-[0.5mm] text-[8pt] text-zinc-600">For Saifee Gold</p>
+        </div>
       </div>
-      <div className="w-[55mm] text-center">
-        <div className="h-[11mm] border-b border-zinc-800" />
-        <p className="mt-[0.5mm] text-[8pt] text-zinc-600">For Saifee Gold</p>
+      <div className="mt-[2mm] flex gap-[1.5mm] text-[7.5pt] leading-tight text-zinc-700">
+        <span className="font-semibold">Note:</span>
+        <ol>
+          {terms.map((term, index) => (
+            <li key={index}>
+              {index + 1}) {term}
+            </li>
+          ))}
+        </ol>
       </div>
     </footer>
   );

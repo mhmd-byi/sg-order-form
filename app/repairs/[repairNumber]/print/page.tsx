@@ -11,6 +11,7 @@ import {
   PrintHeader,
   PrintPhotos,
   PrintSheet,
+  REPAIR_TERMS,
   cell,
   formatDate,
 } from "@/app/orders/_components/print-form-parts";
@@ -69,7 +70,7 @@ function RepairFormSheet({ repair, copyLabel }: { repair: RepairView; copyLabel:
         </tbody>
       </table>
 
-      <PrintFooter signatureUrl={repair.signatureUrl} />
+      <PrintFooter signatureUrl={repair.signatureUrl} terms={REPAIR_TERMS} />
     </PrintCopy>
   );
 }
