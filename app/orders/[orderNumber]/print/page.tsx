@@ -118,5 +118,14 @@ export default async function OrderPrintPage({
   }
   const order = toOrderView(doc);
 
-  return <PrintSheet renderCopy={(copyLabel) => <OrderFormSheet order={order} copyLabel={copyLabel} />} />;
+  return (
+    <PrintSheet
+      renderCopy={(copyLabel) => <OrderFormSheet order={order} copyLabel={copyLabel} />}
+      share={{
+        fileName: `SG-${order.orderNumber}-customer-copy.png`,
+        title: `Saifee Gold · Order SG-${order.orderNumber} · Customer copy`,
+        phone: order.customer.phone,
+      }}
+    />
+  );
 }

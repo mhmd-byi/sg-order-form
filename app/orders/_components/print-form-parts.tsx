@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { PrintButton } from "./print-button";
+import { ShareCopyButton } from "./share-copy-button";
 import { FitToHeight } from "./fit-to-height";
 
 // The printed order form and repair form share one letterhead and one sheet
@@ -115,19 +116,31 @@ export function PrintFooter({ signatureUrl }: { signatureUrl?: string }) {
   );
 }
 
+const CUSTOMER_COPY_ID = "customer-copy";
+
 // The A4 sheet: the Customer copy on top, the Showroom copy below the cut line.
-export function PrintSheet({ renderCopy }: { renderCopy: (copyLabel: string) => ReactNode }) {
+// `share` is what goes with the customer copy when it's shared as an image.
+export function PrintSheet({
+  renderCopy,
+  share,
+}: {
+  renderCopy: (copyLabel: string) => ReactNode;
+  share: { fileName: string; title: string; phone: string };
+}) {
   return (
     <>
       <style>{PAGE_STYLE}</style>
       <main className="flex-1 bg-zinc-100 px-4 pt-6 pb-24 sm:pb-8 print:bg-white print:p-0 dark:bg-zinc-900">
-        <div className="mx-auto mb-4 w-[210mm] max-w-full print:hidden">
+        <div className="mx-auto mb-4 flex w-[210mm] max-w-full flex-wrap gap-3 print:hidden">
           <PrintButton />
+          <ShareCopyButton targetId={CUSTOMER_COPY_ID} {...share} />
         </div>
         <div className="overflow-x-auto print:overflow-visible">
           <div className="mx-auto w-[210mm] overflow-hidden bg-white text-black shadow-md [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none">
             {/* Each half is exactly A5. The 6 mm inset keeps the border clear of the printer's unprintable edge. */}
-            <div className="flex h-[148mm] flex-col p-[6mm]">{renderCopy("Customer Copy")}</div>
+            <div id={CUSTOMER_COPY_ID} className="flex h-[148mm] flex-col p-[6mm]">
+              {renderCopy("Customer Copy")}
+            </div>
             <div className="relative flex h-[148mm] flex-col border-t border-dashed border-zinc-400 p-[6mm]">
               <span className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-[2mm] text-[7pt] leading-none text-zinc-400">
                 ✂ Cut here

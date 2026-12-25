@@ -93,5 +93,14 @@ export default async function RepairPrintPage({
   }
   const repair = toRepairView(doc);
 
-  return <PrintSheet renderCopy={(copyLabel) => <RepairFormSheet repair={repair} copyLabel={copyLabel} />} />;
+  return (
+    <PrintSheet
+      renderCopy={(copyLabel) => <RepairFormSheet repair={repair} copyLabel={copyLabel} />}
+      share={{
+        fileName: `RP-${repair.repairNumber}-customer-copy.png`,
+        title: `Saifee Gold · Repair RP-${repair.repairNumber} · Customer copy`,
+        phone: repair.customer.phone,
+      }}
+    />
+  );
 }
