@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { PrintButton } from "./print-button";
+import { PrintCopyButtons } from "./print-copy-buttons";
 import { ShareCopyButton } from "./share-copy-button";
 import { FitToHeight } from "./fit-to-height";
 
@@ -9,9 +9,17 @@ import { FitToHeight } from "./fit-to-height";
 // Each copy fills exactly one A5 half (210 × 148 mm) whatever the amount of
 // content, so cutting along the line gives two A5 forms. The sheet is sized in
 // mm on screen as well, so the preview matches the printout.
+// Printing one copy (see PrintCopyButtons) hides the other half; that copy then
+// prints on the top half of the A4 sheet.
 const PAGE_STYLE = `
 @page { size: A4 portrait; margin: 0; }
-@media print { html, body { height: auto !important; min-height: 0 !important; } }
+@media print {
+  html, body { height: auto !important; min-height: 0 !important; }
+  html[data-print-copies="customer"] [data-copy="showroom"],
+  html[data-print-copies="showroom"] [data-copy="customer"],
+  html[data-print-copies="showroom"] [data-cut-label] { display: none !important; }
+  html[data-print-copies="showroom"] [data-copy="showroom"] { border-top-color: transparent !important; }
+}
 `;
 
 const SHOWROOM_ADDRESS = "183, Saifee Nagar Main Rd, Saifee Nagar, Indore, Madhya Pradesh 452014";
@@ -153,17 +161,23 @@ export function PrintSheet({
       <style>{PAGE_STYLE}</style>
       <main className="flex-1 bg-zinc-100 px-4 pt-6 pb-24 sm:pb-8 print:bg-white print:p-0 dark:bg-zinc-900">
         <div className="mx-auto mb-4 flex w-[210mm] max-w-full flex-wrap gap-3 print:hidden">
-          <PrintButton />
+          <PrintCopyButtons />
           <ShareCopyButton targetId={CUSTOMER_COPY_ID} {...share} />
         </div>
         <div className="overflow-x-auto print:overflow-visible">
           <div className="mx-auto w-[210mm] overflow-hidden bg-white text-black shadow-md [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:shadow-none">
             {/* Each half is exactly A5. The 6 mm inset keeps the border clear of the printer's unprintable edge. */}
-            <div id={CUSTOMER_COPY_ID} className="flex h-[148mm] flex-col p-[6mm]">
+            <div id={CUSTOMER_COPY_ID} data-copy="customer" className="flex h-[148mm] flex-col p-[6mm]">
               {renderCopy("Customer Copy")}
             </div>
-            <div className="relative flex h-[148mm] flex-col border-t border-dashed border-zinc-400 p-[6mm]">
-              <span className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-[2mm] text-[7pt] leading-none text-zinc-400">
+            <div
+              data-copy="showroom"
+              className="relative flex h-[148mm] flex-col border-t border-dashed border-zinc-400 p-[6mm]"
+            >
+              <span
+                data-cut-label
+                className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-[2mm] text-[7pt] leading-none text-zinc-400"
+              >
                 ✂ Cut here
               </span>
               {renderCopy("Showroom Copy")}

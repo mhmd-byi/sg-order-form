@@ -13,19 +13,19 @@ const ADMIN_NAV_ITEM = { href: "/users", label: "Users", icon: Users };
 
 export function BottomNav({
   isAdmin,
-  isHandler,
+  repairsOnly,
   canCreateOrders,
 }: {
   isAdmin: boolean;
-  isHandler: boolean;
+  repairsOnly: boolean;
   canCreateOrders: boolean;
 }) {
   const pathname = usePathname();
   // The "new" item follows whichever tab is active.
   const inRepairs = pathname === "/repairs" || pathname.startsWith("/repairs/");
   const items = [
-    // Handlers only work with repairs.
-    isHandler ? REPAIRS_NAV_ITEM : ORDERS_NAV_ITEM,
+    // Someone who is only a handler works with repairs alone.
+    repairsOnly ? REPAIRS_NAV_ITEM : ORDERS_NAV_ITEM,
     ...(canCreateOrders ? [inRepairs ? NEW_REPAIR_NAV_ITEM : NEW_ORDER_NAV_ITEM] : []),
     ...(isAdmin ? [ADMIN_NAV_ITEM] : []),
   ];

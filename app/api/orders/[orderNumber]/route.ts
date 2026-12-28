@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/lib/models/order";
 import { getSession } from "@/lib/auth";
+import { canSeeOrders, hasRole } from "@/lib/roles";
 import { orderCreateSchema } from "@/lib/validation/order";
 import { patchWorkflow } from "@/lib/workflow";
 
@@ -14,7 +15,7 @@ export async function GET(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (session.role === "handler") {
+  if (!canSeeOrders(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -38,7 +39,7 @@ export async function PUT(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin") {
+  if (!hasRole(session, "admin")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -83,7 +84,7 @@ export async function DELETE(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin") {
+  if (!hasRole(session, "admin")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -110,7 +111,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (session.role === "handler") {
+  if (!canSeeOrders(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

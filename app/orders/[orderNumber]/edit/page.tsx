@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/lib/models/order";
 import { toOrderView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
+import { hasRole } from "@/lib/roles";
 import { OrderForm } from "../../new/new-order-form";
 
 export default async function EditOrderPage({
@@ -13,7 +14,7 @@ export default async function EditOrderPage({
   const { orderNumber } = await params;
 
   const session = await getSession();
-  if (session?.role !== "admin") {
+  if (!hasRole(session, "admin")) {
     redirect(`/orders/${orderNumber}`);
   }
 

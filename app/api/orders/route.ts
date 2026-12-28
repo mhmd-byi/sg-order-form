@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { OrderModel, ORDER_LIST_PROJECTION } from "@/lib/models/order";
 import { getSession } from "@/lib/auth";
+import { canManage } from "@/lib/roles";
 import { getNextOrderNumber } from "@/lib/order-number";
 import { orderCreateSchema } from "@/lib/validation/order";
 import { toOrderView } from "@/lib/serialize";
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin" && session.role !== "staff") {
+  if (!canManage(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin" && session.role !== "staff") {
+  if (!canManage(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

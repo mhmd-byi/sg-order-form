@@ -7,8 +7,9 @@ import type { RepairView } from "@/lib/types";
 import { StatusBadge } from "@/app/orders/_components/status-badge";
 import { OrderPhotosButton } from "@/app/orders/_components/order-photos-button";
 
-// The repairs assigned to a handler or an artisan, with their own stage on each.
-export function AssignedRepairsView({ repairs, role }: { repairs: RepairView[]; role: "handler" | "artisan" }) {
+// The repairs assigned to a handler or an artisan (staffId), with their own
+// stage on each: the handler's if they're its handler, else the artisan's.
+export function AssignedRepairsView({ repairs, staffId }: { repairs: RepairView[]; staffId: string }) {
   const [tab, setTab] = useState<"current" | "past">("current");
 
   const currentRepairs = repairs.filter((r) => r.status === "InProgress");
@@ -80,7 +81,7 @@ export function AssignedRepairsView({ repairs, role }: { repairs: RepairView[]; 
                 <td className="px-4 py-3">
                   {repair.status !== "InProgress" ? (
                     <span className="text-zinc-400">—</span>
-                  ) : role === "handler" ? (
+                  ) : repair.assignedHandler === staffId ? (
                     HANDLER_STAGE_LABELS[repair.handlerStage ?? "Accepted"]
                   ) : (
                     ARTISAN_STAGE_LABELS[repair.artisanStage ?? "Accepted"]

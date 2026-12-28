@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { RepairModel } from "@/lib/models/repair";
 import { toRepairView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
+import { canManage } from "@/lib/roles";
 import type { RepairView } from "@/lib/types";
 import {
   Field,
@@ -83,7 +84,7 @@ export default async function RepairPrintPage({
   const { repairNumber } = await params;
 
   const session = await getSession();
-  if (session?.role === "artisan" || session?.role === "handler") {
+  if (!canManage(session)) {
     redirect(`/repairs/${repairNumber}/docket`);
   }
 

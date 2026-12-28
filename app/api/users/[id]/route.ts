@@ -4,11 +4,12 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import { StaffModel } from "@/lib/models/staff";
 import { getSession } from "@/lib/auth";
+import { hasRole, rolesOf, staffWithRole } from "@/lib/roles";
 import { staffUpdateSchema } from "@/lib/validation/staff";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
+  if (!session || !hasRole(session, "admin")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -38,8 +39,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
-  if (target.role === "admin" && parsed.data.role !== "admin") {
-    const adminCount = await StaffModel.countDocuments({ role: "admin" });
+  if (rolesOf(target).includes("admin") && !parsed.data.roles.includes("admin")) {
+    const adminCount = await StaffModel.countDocuments(staffWithRole("admin"));
     if (adminCount <= 1) {
       return NextResponse.json({ error: "Cannot remove the last admin" }, { status: 400 });
     }
@@ -48,7 +49,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   target.username = parsed.data.username.toLowerCase().trim();
   target.email = parsed.data.email.toLowerCase().trim();
   target.name = parsed.data.name;
-  target.role = parsed.data.role;
+  target.roles = parsed.data.roles;
+  target.role = undefined; // the old single-role field — see the staff model
   target.city = parsed.data.city;
   if (parsed.data.password) {
     target.passwordHash = await bcrypt.hash(parsed.data.password, 10);
@@ -56,13 +58,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   await target.save();
 
   return NextResponse.json({
-    user: { username: target.username, email: target.email, name: target.name, role: target.role, city: target.city },
+    user: { username: target.username, email: target.email, name: target.name, roles: target.roles, city: target.city },
   });
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
+  if (!session || !hasRole(session, "admin")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -81,8 +83,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
-  if (target.role === "admin") {
-    const adminCount = await StaffModel.countDocuments({ role: "admin" });
+  if (rolesOf(target).includes("admin")) {
+    const adminCount = await StaffModel.countDocuments(staffWithRole("admin"));
     if (adminCount <= 1) {
       return NextResponse.json({ error: "Cannot delete the last admin" }, { status: 400 });
     }

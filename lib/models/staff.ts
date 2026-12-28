@@ -7,7 +7,10 @@ const staffSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
     name: { type: String, required: true, trim: true },
-    role: { type: String, enum: STAFF_ROLES, default: "staff" },
+    // Users saved before multiple roles have this one `role`; saving a user now
+    // writes `roles` and removes it. Read with rolesOf (lib/roles.ts).
+    role: { type: String, enum: STAFF_ROLES },
+    roles: { type: [String], enum: STAFF_ROLES, default: undefined },
     city: { type: String, enum: CITIES, required: true },
   },
   { timestamps: true },

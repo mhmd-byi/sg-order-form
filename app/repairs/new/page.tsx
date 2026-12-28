@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { canManage } from "@/lib/roles";
 import { RepairForm } from "../_components/repair-form";
 
 export default async function NewRepairOrderPage() {
   const session = await getSession();
-  if (session?.role === "artisan" || session?.role === "handler") {
+  if (!canManage(session)) {
     redirect("/repairs");
   }
 

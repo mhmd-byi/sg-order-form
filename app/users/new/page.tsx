@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { hasRole } from "@/lib/roles";
 import { AppHeader } from "@/app/_components/app-header";
 import { NewUserForm } from "./new-user-form";
 
 export default async function NewUserPage() {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
+  if (!session || !hasRole(session, "admin")) {
     redirect("/orders");
   }
 

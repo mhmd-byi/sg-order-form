@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { RepairModel } from "@/lib/models/repair";
 import { toRepairView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
+import { hasRole } from "@/lib/roles";
 import { RepairForm } from "../../_components/repair-form";
 
 export default async function EditRepairPage({
@@ -13,7 +14,7 @@ export default async function EditRepairPage({
   const { repairNumber } = await params;
 
   const session = await getSession();
-  if (session?.role !== "admin") {
+  if (!hasRole(session, "admin")) {
     redirect(`/repairs/${repairNumber}`);
   }
 

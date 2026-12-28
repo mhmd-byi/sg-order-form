@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { RepairModel } from "@/lib/models/repair";
 import { StaffModel } from "@/lib/models/staff";
 import type { SessionPayload } from "@/lib/auth";
+import { canManage, hasRole, staffWithRole } from "@/lib/roles";
 import { orderAssignSchema, orderStatusUpdateSchema } from "@/lib/validation/order";
 import {
   repairAssignHandlerSchema,
@@ -39,10 +40,10 @@ function resolveTransition(
   from: OrderStatus,
   to: OrderStatus,
 ): { allowed: boolean; clear?: Assignments } {
-  if (session.role === "admin") {
+  if (hasRole(session, "admin")) {
     return { allowed: true, clear: to === "Pending" ? UNASSIGNED : undefined };
   }
-  if (session.role === "staff") {
+  if (hasRole(session, "staff")) {
     if (from === "Ready" && to === "Delivered") return { allowed: true };
     if (from === "InProgress" && to === "Pending") return { allowed: true, clear: UNASSIGNED };
   }
@@ -79,7 +80,7 @@ export async function patchRepair({
   // Path 0: admin or staff giving a Pending repair to a handler, or changing the
   // handler of an InProgress one. The new handler starts at "Accepted".
   if (body.assignedHandler !== undefined) {
-    if (session.role !== "admin" && session.role !== "staff") {
+    if (!canManage(session)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     const parsed = repairAssignHandlerSchema.safeParse(body);
@@ -92,7 +93,7 @@ export async function patchRepair({
     if (!mongoose.isValidObjectId(parsed.data.assignedHandler)) {
       return NextResponse.json({ error: "Invalid handler" }, { status: 400 });
     }
-    const handler = await StaffModel.findOne({ _id: parsed.data.assignedHandler, role: "handler" });
+    const handler = await StaffModel.findOne({ _id: parsed.data.assignedHandler, ...staffWithRole("handler") });
     if (!handler) {
       return NextResponse.json({ error: "Selected handler not found" }, { status: 400 });
     }
@@ -119,8 +120,8 @@ export async function patchRepair({
   // Path 1: giving the repair to an artisan, or changing the artisan — by the
   // handler who has it, or admin. Optional; the new artisan starts at "Accepted".
   if (body.assignedArtisan !== undefined) {
-    const isItsHandler = session.role === "handler" && currentHandler === session.staffId;
-    if (session.role !== "admin" && !isItsHandler) {
+    const isItsHandler = hasRole(session, "handler") && currentHandler === session.staffId;
+    if (!hasRole(session, "admin") && !isItsHandler) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     const parsed = orderAssignSchema.safeParse(body);
@@ -133,7 +134,7 @@ export async function patchRepair({
     if (!mongoose.isValidObjectId(parsed.data.assignedArtisan)) {
       return NextResponse.json({ error: "Invalid artisan" }, { status: 400 });
     }
-    const artisan = await StaffModel.findOne({ _id: parsed.data.assignedArtisan, role: "artisan" });
+    const artisan = await StaffModel.findOne({ _id: parsed.data.assignedArtisan, ...staffWithRole("artisan") });
     if (!artisan) {
       return NextResponse.json({ error: "Selected artisan not found" }, { status: 400 });
     }
@@ -157,7 +158,7 @@ export async function patchRepair({
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid stage" }, { status: 400 });
     }
-    if (session.role !== "handler" || fromStatus !== "InProgress" || currentHandler !== session.staffId) {
+    if (!hasRole(session, "handler") || fromStatus !== "InProgress" || currentHandler !== session.staffId) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -196,7 +197,7 @@ export async function patchRepair({
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid stage" }, { status: 400 });
     }
-    if (session.role !== "artisan" || fromStatus !== "InProgress" || currentArtisan !== session.staffId) {
+    if (!hasRole(session, "artisan") || fromStatus !== "InProgress" || currentArtisan !== session.staffId) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

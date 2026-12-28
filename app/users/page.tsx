@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import { StaffModel } from "@/lib/models/staff";
 import { getSession } from "@/lib/auth";
+import { hasRole, rolesOf } from "@/lib/roles";
 import { AppHeader } from "@/app/_components/app-header";
 import { DeleteUserButton } from "./_components/delete-user-button";
 
 export default async function UsersPage() {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
+  if (!session || !hasRole(session, "admin")) {
     redirect("/orders");
   }
 
@@ -36,7 +37,7 @@ export default async function UsersPage() {
                 <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Name</th>
                 <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Username</th>
                 <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Email</th>
-                <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Role</th>
+                <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">Roles</th>
                 <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400">City</th>
                 <th className="px-4 py-3 text-left font-medium text-zinc-600 dark:text-zinc-400"></th>
               </tr>
@@ -50,7 +51,7 @@ export default async function UsersPage() {
                     <td className="px-4 py-3">{user.name}</td>
                     <td className="px-4 py-3">{user.username}</td>
                     <td className="px-4 py-3">{user.email}</td>
-                    <td className="px-4 py-3 capitalize">{user.role}</td>
+                    <td className="px-4 py-3 capitalize">{rolesOf(user).join(", ")}</td>
                     <td className="px-4 py-3">{user.city}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">

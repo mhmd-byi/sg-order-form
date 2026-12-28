@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import type { StaffRole } from "@/lib/constants";
+import { canManage, canSeeOrders, hasRole, rolesOf } from "@/lib/roles";
 
 const SESSION_COOKIE = "sg_session";
 
@@ -20,36 +22,27 @@ export async function proxy(request: NextRequest) {
   try {
     const { payload } = await jwtVerify(token, getSecretKey());
     const pathname = request.nextUrl.pathname;
+    // Sessions from before multiple roles carry a single `role`.
+    const user = { roles: rolesOf(payload as { roles?: StaffRole[]; role?: StaffRole }) };
 
-    if (pathname.startsWith("/users") && payload.role !== "admin") {
-      return NextResponse.redirect(new URL(payload.role === "handler" ? "/repairs" : "/orders", request.url));
+    if (pathname.startsWith("/users") && !hasRole(user, "admin")) {
+      return NextResponse.redirect(new URL(canSeeOrders(user) ? "/orders" : "/repairs", request.url));
     }
 
-    // Handlers only work with repairs: send them there, and to the docket (no
-    // customer details) instead of any other repair page.
-    if (payload.role === "handler") {
-      if (pathname === "/orders" || pathname.startsWith("/orders/")) {
+    // Handlers and artisans who aren't also admin or staff don't see customer
+    // details: instead of a full order or repair page they get its docket
+    // (particulars/remarks only), and they can't create either. Someone who is
+    // only a handler works with repairs alone.
+    if (!canManage(user)) {
+      if (!canSeeOrders(user) && (pathname === "/orders" || pathname.startsWith("/orders/"))) {
         return NextResponse.redirect(new URL("/repairs", request.url));
       }
-      if (pathname === "/repairs/new") {
-        return NextResponse.redirect(new URL("/repairs", request.url));
-      }
-      const repairPageMatch = pathname.match(/^\/repairs\/([^/]+)(?:\/(?:edit|print))?$/);
-      if (repairPageMatch) {
-        return NextResponse.redirect(new URL(`/repairs/${repairPageMatch[1]}/docket`, request.url));
-      }
-    }
-
-    if (payload.role === "artisan") {
       if (pathname === "/orders/new" || pathname === "/repairs/new") {
         return NextResponse.redirect(new URL(pathname.replace("/new", ""), request.url));
       }
-      // Full order-detail pages carry customer/lab/advance-payment info artisans
-      // shouldn't see — send them to the docket (particulars/remarks only) instead.
-      // Repairs work the same way.
-      const detailMatch = pathname.match(/^\/(?:orders|repairs)\/([^/]+)$/);
-      if (detailMatch) {
-        return NextResponse.redirect(new URL(`${pathname}/docket`, request.url));
+      const pageMatch = pathname.match(/^\/(orders|repairs)\/([^/]+)(?:\/(?:edit|print))?$/);
+      if (pageMatch) {
+        return NextResponse.redirect(new URL(`/${pageMatch[1]}/${pageMatch[2]}/docket`, request.url));
       }
     }
 

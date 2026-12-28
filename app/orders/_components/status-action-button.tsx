@@ -12,6 +12,7 @@ export function StatusActionButton({
   label,
   variant = "primary",
   kind = "order",
+  pick = false,
 }: {
   // The order's number, or the repair's when kind is "repair".
   orderNumber: number;
@@ -19,6 +20,8 @@ export function StatusActionButton({
   label: string;
   variant?: "primary" | "secondary";
   kind?: JobKind;
+  // An artisan taking the order for themselves (see lib/workflow.ts).
+  pick?: boolean;
 }) {
   const router = useRouter();
 
@@ -27,7 +30,7 @@ export function StatusActionButton({
       const response = await fetch(`${JOB_KINDS[kind].apiPath}/${orderNumber}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: targetStatus }),
+        body: JSON.stringify(pick ? { status: targetStatus, pick: true } : { status: targetStatus }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));

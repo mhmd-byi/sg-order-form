@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/lib/models/order";
 import { getSession } from "@/lib/auth";
+import { canSeeOrders, primaryRole } from "@/lib/roles";
 import { orderCommentCreateSchema } from "@/lib/validation/order";
 
 export async function POST(
@@ -12,7 +13,7 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role === "handler") {
+  if (!canSeeOrders(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -32,7 +33,7 @@ export async function POST(
         comments: {
           authorId: session.staffId,
           authorName: session.name,
-          authorRole: session.role,
+          authorRole: primaryRole(session.roles),
           text: parsed.data.text,
           voiceNoteUrl: parsed.data.voiceNoteUrl,
           createdAt: new Date(),

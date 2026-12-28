@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { OrderModel } from "@/lib/models/order";
 import { StaffModel } from "@/lib/models/staff";
 import type { SessionPayload } from "@/lib/auth";
+import { hasRole, staffWithRole } from "@/lib/roles";
 import { orderStatusUpdateSchema, orderStageUpdateSchema, orderAssignSchema } from "@/lib/validation/order";
 import { NEXT_ARTISAN_STAGE, type OrderStatus, type ArtisanStage, type DispatchMethod } from "@/lib/constants";
 
@@ -13,14 +14,24 @@ import { NEXT_ARTISAN_STAGE, type OrderStatus, type ArtisanStage, type DispatchM
  * progresses through their own accept/start/complete/dispatch sub-stages
  * (handled separately below) before Ready; staff release a stuck pick back
  * to Pending or do the final Ready->Delivered handoff; admin can force any
- * transition as a supervisory fallback.
+ * transition as a supervisory fallback. Someone with several roles can do
+ * whatever any of them allows.
+ *
+ * `pick` is sent by the artisan's "Pick this order" button. It matters for an
+ * admin who is also an artisan: with it, Pending -> InProgress takes the order
+ * for them; without it, it's the admin override, which assigns nobody.
  */
 function resolveTransition(
   session: SessionPayload,
   from: OrderStatus,
   to: OrderStatus,
+  pick: boolean,
 ): { allowed: boolean; assignedArtisan?: string | null; artisanStage?: ArtisanStage | null } {
-  if (session.role === "admin") {
+  const isArtisanPick = hasRole(session, "artisan") && from === "Pending" && to === "InProgress";
+  const picked = { allowed: true, assignedArtisan: session.staffId, artisanStage: "Accepted" as const };
+  if (isArtisanPick && pick) return picked;
+
+  if (hasRole(session, "admin")) {
     return {
       allowed: true,
       assignedArtisan: to === "Pending" ? null : undefined,
@@ -28,18 +39,14 @@ function resolveTransition(
     };
   }
 
-  if (session.role === "staff") {
+  if (hasRole(session, "staff")) {
     if (from === "Ready" && to === "Delivered") return { allowed: true };
     if (from === "InProgress" && to === "Pending") {
       return { allowed: true, assignedArtisan: null, artisanStage: null };
     }
-    return { allowed: false };
   }
 
-  // artisan
-  if (from === "Pending" && to === "InProgress") {
-    return { allowed: true, assignedArtisan: session.staffId, artisanStage: "Accepted" };
-  }
+  if (isArtisanPick) return picked;
   return { allowed: false };
 }
 
@@ -74,7 +81,7 @@ export async function patchWorkflow({
   // (Path 1) before work begins. A reassignment resets the stage the same way,
   // since the newly-assigned artisan hasn't done any of the prior work.
   if (body.assignedArtisan !== undefined) {
-    if (session.role !== "admin") {
+    if (!hasRole(session, "admin")) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     const parsedAssign = orderAssignSchema.safeParse(body);
@@ -87,7 +94,7 @@ export async function patchWorkflow({
     if (!mongoose.isValidObjectId(parsedAssign.data.assignedArtisan)) {
       return NextResponse.json({ error: "Invalid artisan" }, { status: 400 });
     }
-    const artisan = await StaffModel.findOne({ _id: parsedAssign.data.assignedArtisan, role: "artisan" });
+    const artisan = await StaffModel.findOne({ _id: parsedAssign.data.assignedArtisan, ...staffWithRole("artisan") });
     if (!artisan) {
       return NextResponse.json({ error: "Selected artisan not found" }, { status: 400 });
     }
@@ -120,7 +127,7 @@ export async function patchWorkflow({
     if (!parsedStage.success) {
       return NextResponse.json({ error: "Invalid stage" }, { status: 400 });
     }
-    if (session.role !== "artisan" || fromStatus !== "InProgress" || currentAssignee !== session.staffId) {
+    if (!hasRole(session, "artisan") || fromStatus !== "InProgress" || currentAssignee !== session.staffId) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
@@ -172,7 +179,7 @@ export async function patchWorkflow({
   // leaves it stuck — no "Pick" button (it's not Pending) and no way for any
   // artisan to take ownership. Let any artisan claim an unassigned
   // in-progress order, without changing its status.
-  if (session.role === "artisan" && fromStatus === "InProgress" && toStatus === "InProgress" && !currentAssignee) {
+  if (hasRole(session, "artisan") && fromStatus === "InProgress" && toStatus === "InProgress" && !currentAssignee) {
     const claimed = await OrderModel.findOneAndUpdate(
       { orderNumber: Number(number), status: "InProgress", assignedArtisan: null },
       { assignedArtisan: session.staffId, artisanStage: "Accepted" },
@@ -188,7 +195,7 @@ export async function patchWorkflow({
     return NextResponse.json({ error: "Order already has that status" }, { status: 409 });
   }
 
-  const transition = resolveTransition(session, fromStatus, toStatus);
+  const transition = resolveTransition(session, fromStatus, toStatus, body.pick === true);
   if (!transition.allowed) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

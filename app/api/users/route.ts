@@ -3,11 +3,12 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import { StaffModel } from "@/lib/models/staff";
 import { getSession } from "@/lib/auth";
+import { hasRole } from "@/lib/roles";
 import { staffCreateSchema } from "@/lib/validation/staff";
 
 export async function GET() {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
+  if (!hasRole(session, "admin")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -18,7 +19,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
+  if (!hasRole(session, "admin")) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -42,13 +43,13 @@ export async function POST(request: Request) {
     email: parsed.data.email.toLowerCase().trim(),
     passwordHash,
     name: parsed.data.name,
-    role: parsed.data.role,
+    roles: parsed.data.roles,
     city: parsed.data.city,
   });
 
   return NextResponse.json(
     {
-      user: { username: user.username, email: user.email, name: user.name, role: user.role, city: user.city },
+      user: { username: user.username, email: user.email, name: user.name, roles: user.roles, city: user.city },
     },
     { status: 201 },
   );

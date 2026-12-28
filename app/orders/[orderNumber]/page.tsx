@@ -5,6 +5,7 @@ import { OrderModel } from "@/lib/models/order";
 import { StaffModel } from "@/lib/models/staff";
 import { toOrderView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
+import { canManage, hasRole, staffWithRole } from "@/lib/roles";
 import { NEXT_STATUS, ORDER_STATUS_LABELS, ARTISAN_STAGE_LABELS, type OrderStatus } from "@/lib/constants";
 import { StatusBadge } from "../_components/status-badge";
 import { StatusActionButton } from "../_components/status-action-button";
@@ -22,7 +23,7 @@ export default async function OrderDetailPage({
   const { orderNumber } = await params;
 
   const session = await getSession();
-  if (session?.role === "artisan") {
+  if (!canManage(session)) {
     redirect(`/orders/${orderNumber}/docket`);
   }
 
@@ -31,8 +32,8 @@ export default async function OrderDetailPage({
   // after it, saving a database round trip.
   const [doc, artisanDocs] = await Promise.all([
     OrderModel.findOne({ orderNumber: Number(orderNumber) }).lean(),
-    session?.role === "admin"
-      ? StaffModel.find({ role: "artisan" }).select("name username").sort({ name: 1 }).lean()
+    hasRole(session, "admin")
+      ? StaffModel.find(staffWithRole("artisan")).select("name username").sort({ name: 1 }).lean()
       : [],
   ]);
   if (!doc) {
@@ -46,7 +47,7 @@ export default async function OrderDetailPage({
       : [];
 
   const actions: Array<{ targetStatus: OrderStatus; label: string; variant?: "primary" | "secondary" }> = [];
-  if (session?.role === "admin") {
+  if (hasRole(session, "admin")) {
     const next = NEXT_STATUS[order.status];
     if (next) {
       actions.push({ targetStatus: next, label: `Mark as ${ORDER_STATUS_LABELS[next]}` });
@@ -54,7 +55,7 @@ export default async function OrderDetailPage({
     if (order.status === "InProgress") {
       actions.push({ targetStatus: "Pending", label: "Release to Pending", variant: "secondary" });
     }
-  } else if (session?.role === "staff") {
+  } else if (hasRole(session, "staff")) {
     if (order.status === "Ready") {
       actions.push({ targetStatus: "Delivered", label: "Mark as Delivered" });
     }
@@ -106,7 +107,7 @@ export default async function OrderDetailPage({
         >
           Print / share order form
         </Link>
-        {session?.role === "admin" && (
+        {hasRole(session, "admin") && (
           <>
             <Link
               href={`/orders/${order.orderNumber}/edit`}

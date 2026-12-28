@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { connectDB } from "@/lib/db";
 import { StaffModel } from "@/lib/models/staff";
 import { createSession } from "@/lib/auth";
+import { rolesOf } from "@/lib/roles";
 import { loginSchema } from "@/lib/validation/auth";
 
 export async function POST(request: Request) {
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     staffId: staff._id.toString(),
     username: staff.username,
     name: staff.name,
-    role: staff.role ?? "staff",
+    roles: rolesOf(staff),
     city: staff.city ?? "Indore",
   });
 

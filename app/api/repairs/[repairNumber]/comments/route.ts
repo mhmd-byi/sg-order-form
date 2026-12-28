@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { RepairModel } from "@/lib/models/repair";
 import { getSession } from "@/lib/auth";
+import { canManage, hasRole, primaryRole } from "@/lib/roles";
 import { orderCommentCreateSchema } from "@/lib/validation/order";
 
 export async function POST(
@@ -24,8 +25,12 @@ export async function POST(
 
   // Handlers and artisans can only comment on repairs assigned to them.
   const filter: Record<string, unknown> = { repairNumber: Number(repairNumber) };
-  if (session.role === "handler") filter.assignedHandler = session.staffId;
-  if (session.role === "artisan") filter.assignedArtisan = session.staffId;
+  if (!canManage(session)) {
+    filter.$or = [
+      ...(hasRole(session, "handler") ? [{ assignedHandler: session.staffId }] : []),
+      ...(hasRole(session, "artisan") ? [{ assignedArtisan: session.staffId }] : []),
+    ];
+  }
 
   const repair = await RepairModel.findOneAndUpdate(
     filter,
@@ -34,7 +39,7 @@ export async function POST(
         comments: {
           authorId: session.staffId,
           authorName: session.name,
-          authorRole: session.role,
+          authorRole: primaryRole(session.roles),
           text: parsed.data.text,
           voiceNoteUrl: parsed.data.voiceNoteUrl,
           createdAt: new Date(),

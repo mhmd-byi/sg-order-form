@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/lib/models/order";
 import { toOrderView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
+import { canManage } from "@/lib/roles";
 import type { OrderView } from "@/lib/types";
 import {
   Field,
@@ -108,7 +109,7 @@ export default async function OrderPrintPage({
   const { orderNumber } = await params;
 
   const session = await getSession();
-  if (session?.role === "artisan") {
+  if (!canManage(session)) {
     redirect(`/orders/${orderNumber}/docket`);
   }
 

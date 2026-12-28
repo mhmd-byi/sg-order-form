@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { RepairModel } from "@/lib/models/repair";
 import { getSession } from "@/lib/auth";
+import { canManage, hasRole } from "@/lib/roles";
 import { repairCreateSchema } from "@/lib/validation/repair";
 import { patchRepair } from "@/lib/repair-workflow";
 
@@ -15,7 +16,7 @@ export async function GET(
   }
 
   // Handlers and artisans work from the docket, which hides the customer.
-  if (session.role !== "admin" && session.role !== "staff") {
+  if (!canManage(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -39,7 +40,7 @@ export async function PUT(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin") {
+  if (!hasRole(session, "admin")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -81,7 +82,7 @@ export async function DELETE(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin") {
+  if (!hasRole(session, "admin")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

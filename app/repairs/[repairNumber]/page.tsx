@@ -5,6 +5,7 @@ import { RepairModel } from "@/lib/models/repair";
 import { StaffModel } from "@/lib/models/staff";
 import { toRepairView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
+import { canManage, hasRole, staffWithRole } from "@/lib/roles";
 import {
   NEXT_STATUS,
   ORDER_STATUS_LABELS,
@@ -29,7 +30,7 @@ export default async function RepairDetailPage({
 
   const session = await getSession();
   // Handlers and artisans work from the docket, which doesn't show the customer.
-  if (session?.role === "artisan" || session?.role === "handler") {
+  if (!canManage(session)) {
     redirect(`/repairs/${repairNumber}/docket`);
   }
 
@@ -38,8 +39,8 @@ export default async function RepairDetailPage({
   // after it, saving a database round trip.
   const [doc, handlerDocs, artisanDocs] = await Promise.all([
     RepairModel.findOne({ repairNumber: Number(repairNumber) }).lean(),
-    StaffModel.find({ role: "handler" }).select("name").sort({ name: 1 }).lean(),
-    StaffModel.find({ role: "artisan" }).select("name").sort({ name: 1 }).lean(),
+    StaffModel.find(staffWithRole("handler")).select("name").sort({ name: 1 }).lean(),
+    StaffModel.find(staffWithRole("artisan")).select("name").sort({ name: 1 }).lean(),
   ]);
   if (!doc) {
     notFound();
@@ -49,14 +50,14 @@ export default async function RepairDetailPage({
   const canAssign = repair.status === "Pending" || repair.status === "InProgress";
   const handlers = canAssign ? handlerDocs.map((h) => ({ id: String(h._id), name: h.name })) : [];
   const artisans =
-    session?.role === "admin" && repair.status === "InProgress"
+    hasRole(session, "admin") && repair.status === "InProgress"
       ? artisanDocs.map((a) => ({ id: String(a._id), name: a.name }))
       : [];
   const handlerName = handlerDocs.find((h) => String(h._id) === repair.assignedHandler)?.name;
   const artisanName = artisanDocs.find((a) => String(a._id) === repair.assignedArtisan)?.name;
 
   const actions: Array<{ targetStatus: OrderStatus; label: string; variant?: "primary" | "secondary" }> = [];
-  if (session?.role === "admin") {
+  if (hasRole(session, "admin")) {
     // A Pending repair moves on by being assigned to a handler, not by a bare status change.
     const next = repair.status === "Pending" ? null : NEXT_STATUS[repair.status];
     if (next) {
@@ -65,7 +66,7 @@ export default async function RepairDetailPage({
     if (repair.status === "InProgress") {
       actions.push({ targetStatus: "Pending", label: "Release to Pending", variant: "secondary" });
     }
-  } else if (session?.role === "staff") {
+  } else if (hasRole(session, "staff")) {
     if (repair.status === "Ready") {
       actions.push({ targetStatus: "Delivered", label: "Mark as Delivered" });
     }
@@ -135,7 +136,7 @@ export default async function RepairDetailPage({
         >
           Print / share repair form
         </Link>
-        {session?.role === "admin" && (
+        {hasRole(session, "admin") && (
           <>
             <Link
               href={`/repairs/${repair.repairNumber}/edit`}

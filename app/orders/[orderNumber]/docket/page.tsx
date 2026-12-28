@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/lib/models/order";
 import { toOrderView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
+import { hasRole } from "@/lib/roles";
 import { ARTISAN_STAGE_LABELS, NEXT_ARTISAN_STAGE, type ArtisanStage } from "@/lib/constants";
 import { PrintButton } from "../../_components/print-button";
 import { StatusActionButton } from "../../_components/status-action-button";
@@ -30,10 +31,13 @@ export default async function OrderDocketPage({
   const order = toOrderView(doc);
 
   const canPick =
-    session?.role === "artisan" &&
+    hasRole(session, "artisan") &&
     (order.status === "Pending" || (order.status === "InProgress" && !order.assignedArtisan));
   const isOwner =
-    session?.role === "artisan" && order.status === "InProgress" && order.assignedArtisan === session.staffId;
+    !!session &&
+    hasRole(session, "artisan") &&
+    order.status === "InProgress" &&
+    order.assignedArtisan === session.staffId;
   const currentStage: ArtisanStage | null = order.status === "InProgress" ? (order.artisanStage ?? "Accepted") : null;
   const nextStage = currentStage ? NEXT_ARTISAN_STAGE[currentStage] : null;
 
@@ -50,7 +54,7 @@ export default async function OrderDocketPage({
       <div className="mb-6 flex items-center justify-between print:hidden">
         <PrintButton />
         {canPick && (
-          <StatusActionButton orderNumber={order.orderNumber} targetStatus="InProgress" label="Pick this order" />
+          <StatusActionButton orderNumber={order.orderNumber} targetStatus="InProgress" label="Pick this order" pick />
         )}
         {isOwner &&
           nextStage &&

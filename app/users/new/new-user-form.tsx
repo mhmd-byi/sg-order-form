@@ -4,7 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { STAFF_ROLES, CITIES, type StaffRole, type City } from "@/lib/constants";
+import { CITIES, type StaffRole, type City } from "@/lib/constants";
+import { RolesCheckboxes } from "../_components/roles-checkboxes";
 
 const inputClass =
   "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900";
@@ -15,7 +16,7 @@ export function NewUserForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
-  const [role, setRole] = useState<StaffRole>("staff");
+  const [roles, setRoles] = useState<StaffRole[]>(["staff"]);
   const [city, setCity] = useState<City>("Indore");
 
   const createUser = useMutation({
@@ -23,7 +24,7 @@ export function NewUserForm() {
       const response = await fetch("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, email, password, name, role, city }),
+        body: JSON.stringify({ username, email, password, name, roles, city }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -76,16 +77,7 @@ export function NewUserForm() {
           className={inputClass}
         />
       </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">Role</label>
-        <select value={role} onChange={(e) => setRole(e.target.value as StaffRole)} className={inputClass}>
-          {STAFF_ROLES.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
-      </div>
+      <RolesCheckboxes value={roles} onChange={setRoles} />
       <div>
         <label className="mb-1 block text-sm font-medium">City</label>
         <select value={city} onChange={(e) => setCity(e.target.value as City)} className={inputClass}>

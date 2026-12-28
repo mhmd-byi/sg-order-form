@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { RepairModel, REPAIR_LIST_PROJECTION } from "@/lib/models/repair";
 import { getSession } from "@/lib/auth";
+import { canManage } from "@/lib/roles";
 import { getNextRepairNumber } from "@/lib/order-number";
 import { repairCreateSchema } from "@/lib/validation/repair";
 import { toRepairView } from "@/lib/serialize";
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin" && session.role !== "staff") {
+  if (!canManage(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (session.role !== "admin" && session.role !== "staff") {
+  if (!canManage(session)) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

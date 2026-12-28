@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { RepairModel } from "@/lib/models/repair";
 import { toRepairView } from "@/lib/serialize";
 import { getSession } from "@/lib/auth";
+import { canManage, hasRole, staffWithRole } from "@/lib/roles";
 import { StaffModel } from "@/lib/models/staff";
 import {
   ARTISAN_STAGE_LABELS,
@@ -51,13 +52,11 @@ export default async function RepairDocketPage({
   }
   const repair = toRepairView(doc);
 
-  // Handlers and artisans only see the repairs assigned to them.
-  const isHandler = session?.role === "handler";
-  const isArtisan = session?.role === "artisan";
-  if (
-    (isHandler && repair.assignedHandler !== session.staffId) ||
-    (isArtisan && repair.assignedArtisan !== session.staffId)
-  ) {
+  // Is this person the repair's handler, or its artisan? Handlers and artisans
+  // who aren't also admin or staff only see the repairs assigned to them.
+  const isHandler = !!session && hasRole(session, "handler") && repair.assignedHandler === session.staffId;
+  const isArtisan = !!session && hasRole(session, "artisan") && repair.assignedArtisan === session.staffId;
+  if (!canManage(session) && !isHandler && !isArtisan) {
     notFound();
   }
 
@@ -70,7 +69,7 @@ export default async function RepairDocketPage({
   // The handler may hand the repair to an artisan while they have it. Optional.
   const artisans =
     isHandler && inProgress
-      ? (await StaffModel.find({ role: "artisan" }).select("name").sort({ name: 1 }).lean()).map((a) => ({
+      ? (await StaffModel.find(staffWithRole("artisan")).select("name").sort({ name: 1 }).lean()).map((a) => ({
           id: String(a._id),
           name: a.name,
         }))

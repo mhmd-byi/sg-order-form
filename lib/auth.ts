@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from "jose";
 import { cookies } from "next/headers";
 import type { StaffRole, City } from "./constants";
+import { rolesOf } from "./roles";
 
 export const SESSION_COOKIE = "sg_session";
 const SESSION_DURATION_SECONDS = 60 * 60 * 12; // 12h, shared shop device
@@ -15,7 +16,7 @@ export interface SessionPayload {
   staffId: string;
   username: string;
   name: string;
-  role: StaffRole;
+  roles: StaffRole[];
   city: City;
 }
 
@@ -45,7 +46,15 @@ export async function getSession(): Promise<SessionPayload | null> {
 
   try {
     const { payload } = await jwtVerify(token, getSecretKey());
-    return payload as unknown as SessionPayload;
+    const session = payload as unknown as SessionPayload & { role?: StaffRole };
+    // Sessions from before multiple roles carry a single `role`.
+    return {
+      staffId: session.staffId,
+      username: session.username,
+      name: session.name,
+      roles: rolesOf(session),
+      city: session.city,
+    };
   } catch {
     return null;
   }

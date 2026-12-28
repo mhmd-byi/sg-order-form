@@ -3,12 +3,13 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import { StaffModel } from "@/lib/models/staff";
 import { getSession } from "@/lib/auth";
+import { hasRole, rolesOf } from "@/lib/roles";
 import { AppHeader } from "@/app/_components/app-header";
 import { EditUserForm } from "./edit-user-form";
 
 export default async function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
-  if (!session || session.role !== "admin") {
+  if (!session || !hasRole(session, "admin")) {
     redirect("/orders");
   }
 
@@ -34,7 +35,7 @@ export default async function EditUserPage({ params }: { params: Promise<{ id: s
             username: user.username,
             email: user.email,
             name: user.name,
-            role: user.role ?? "staff",
+            roles: rolesOf(user),
             city: user.city ?? "Indore",
           }}
         />

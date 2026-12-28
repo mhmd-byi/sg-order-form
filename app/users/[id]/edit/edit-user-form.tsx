@@ -4,7 +4,8 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { STAFF_ROLES, CITIES, type StaffRole, type City } from "@/lib/constants";
+import { CITIES, type StaffRole, type City } from "@/lib/constants";
+import { RolesCheckboxes } from "../../_components/roles-checkboxes";
 
 const inputClass =
   "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900";
@@ -13,7 +14,7 @@ interface InitialValues {
   username: string;
   email: string;
   name: string;
-  role: StaffRole;
+  roles: StaffRole[];
   city: City;
 }
 
@@ -23,7 +24,7 @@ export function EditUserForm({ userId, initialValues }: { userId: string; initia
   const [email, setEmail] = useState(initialValues.email);
   const [password, setPassword] = useState("");
   const [name, setName] = useState(initialValues.name);
-  const [role, setRole] = useState<StaffRole>(initialValues.role);
+  const [roles, setRoles] = useState<StaffRole[]>(initialValues.roles);
   const [city, setCity] = useState<City>(initialValues.city);
 
   const updateUser = useMutation({
@@ -35,7 +36,7 @@ export function EditUserForm({ userId, initialValues }: { userId: string; initia
           username,
           email,
           name,
-          role,
+          roles,
           city,
           ...(password ? { password } : {}),
         }),
@@ -91,16 +92,7 @@ export function EditUserForm({ userId, initialValues }: { userId: string; initia
           className={inputClass}
         />
       </div>
-      <div>
-        <label className="mb-1 block text-sm font-medium">Role</label>
-        <select value={role} onChange={(e) => setRole(e.target.value as StaffRole)} className={inputClass}>
-          {STAFF_ROLES.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
-      </div>
+      <RolesCheckboxes value={roles} onChange={setRoles} />
       <div>
         <label className="mb-1 block text-sm font-medium">City</label>
         <select value={city} onChange={(e) => setCity(e.target.value as City)} className={inputClass}>

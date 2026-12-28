@@ -1,18 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
+import { canManage, canSeeOrders, hasRole } from "@/lib/roles";
 import { LogoutButton } from "./logout-button";
 import { BottomNav } from "./bottom-nav";
 import { NewOrderLink } from "./new-order-link";
 
 export async function AppHeader() {
   const session = await getSession();
-  const isAdmin = session?.role === "admin";
-  const isHandler = session?.role === "handler";
+  const isAdmin = hasRole(session, "admin");
   // Only admin and staff create orders and repairs.
-  const canCreateOrders = session?.role === "admin" || session?.role === "staff";
-  // A handler's home is the repairs list: they never see orders.
-  const homeHref = isHandler ? "/repairs" : "/orders";
+  const canCreateOrders = canManage(session);
+  // Someone who is only a handler works with repairs alone: that's their home.
+  const repairsOnly = !!session && !canSeeOrders(session);
+  const homeHref = repairsOnly ? "/repairs" : "/orders";
 
   return (
     <>
@@ -23,7 +24,7 @@ export async function AppHeader() {
         </Link>
         <nav className="hidden items-center gap-4 text-sm sm:flex">
           <Link href={homeHref} className="hover:underline">
-            {isHandler ? "Repairs" : "Orders"}
+            {repairsOnly ? "Repairs" : "Orders"}
           </Link>
           {canCreateOrders && <NewOrderLink />}
           {isAdmin && (
@@ -37,7 +38,7 @@ export async function AppHeader() {
           <LogoutButton />
         </div>
       </header>
-      <BottomNav isAdmin={isAdmin} isHandler={isHandler} canCreateOrders={canCreateOrders} />
+      <BottomNav isAdmin={isAdmin} repairsOnly={repairsOnly} canCreateOrders={canCreateOrders} />
     </>
   );
 }
