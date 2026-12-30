@@ -45,6 +45,16 @@ const BOARD_COLUMNS: Array<{ key: string; label: string; match: (order: OrderVie
   { key: "Delivered", label: ORDER_STATUS_LABELS.Delivered, match: (order) => order.status === "Delivered" },
 ];
 
+// Delivered orders only pile up, so the board shows just the latest ones.
+// The Table view (Status: Delivered) still lists them all.
+const DELIVERED_LIMIT = 15;
+
+function latestDelivered(orders: OrderView[]): OrderView[] {
+  return [...orders]
+    .sort((a, b) => (b.deliveredAt ?? "").localeCompare(a.deliveredAt ?? ""))
+    .slice(0, DELIVERED_LIMIT);
+}
+
 export function KanbanBoard({ initialOrders }: { initialOrders: OrderView[] }) {
   const { data: orders } = useQuery({
     queryKey: ["orders"],
@@ -59,12 +69,13 @@ export function KanbanBoard({ initialOrders }: { initialOrders: OrderView[] }) {
   return (
     <div className="flex gap-4 overflow-x-auto pb-2">
       {BOARD_COLUMNS.map((column) => {
-        const columnOrders = orders.filter(column.match);
+        const matching = orders.filter(column.match);
+        const columnOrders = column.key === "Delivered" ? latestDelivered(matching) : matching;
         return (
           <div key={column.key} className="w-72 shrink-0 rounded-lg bg-zinc-50 dark:bg-zinc-900">
             <div className="flex items-center justify-between border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
               <h3 className="text-sm font-semibold">{column.label}</h3>
-              <span className="text-xs text-zinc-500">{columnOrders.length}</span>
+              <span className="text-xs text-zinc-500">{matching.length}</span>
             </div>
             <div className="flex flex-col gap-2 p-2">
               {columnOrders.map((order) => (
@@ -91,6 +102,11 @@ export function KanbanBoard({ initialOrders }: { initialOrders: OrderView[] }) {
                 </Link>
               ))}
               {columnOrders.length === 0 && <p className="px-1 py-4 text-center text-xs text-zinc-400">No orders</p>}
+              {matching.length > columnOrders.length && (
+                <p className="px-1 py-2 text-center text-xs text-zinc-500">
+                  Latest {columnOrders.length} of {matching.length} shown. See all in the Table view.
+                </p>
+              )}
             </div>
           </div>
         );

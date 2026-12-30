@@ -242,7 +242,7 @@ export async function patchRepair({
   // Atomic: condition on the status so two people racing the same change can't both succeed.
   const updated = await RepairModel.findOneAndUpdate(
     { repairNumber, status: fromStatus },
-    { status: toStatus, ...transition.clear },
+    { status: toStatus, deliveredAt: toStatus === "Delivered" ? new Date() : null, ...transition.clear },
     { returnDocument: "after" },
   );
   if (!updated) {

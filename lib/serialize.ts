@@ -33,6 +33,8 @@ interface OrderDocLike {
   }>;
   status?: OrderStatus | null;
   createdAt: Date | string;
+  updatedAt?: Date | string;
+  deliveredAt?: Date | string | null;
   deliveryDate: Date | string;
   labDetails?: string | null;
   rateStatus?: RateStatus | null;
@@ -57,6 +59,17 @@ interface OrderDocLike {
     voiceNoteUrl?: string | null;
     createdAt: Date | string;
   }> | null;
+}
+
+// Delivered before deliveredAt was recorded? Fall back to the last update.
+function deliveredAtOf(doc: {
+  status?: OrderStatus | null;
+  createdAt: Date | string;
+  updatedAt?: Date | string;
+  deliveredAt?: Date | string | null;
+}): string | undefined {
+  if (doc.status !== "Delivered") return undefined;
+  return new Date(doc.deliveredAt ?? doc.updatedAt ?? doc.createdAt).toISOString();
 }
 
 function toAdvancePaymentView(advance: OrderDocLike["advancePayment"]): AdvancePaymentView | undefined {
@@ -94,6 +107,7 @@ export function toOrderView(doc: OrderDocLike): OrderView {
     })),
     status: doc.status ?? "Pending",
     createdAt: new Date(doc.createdAt).toISOString(),
+    deliveredAt: deliveredAtOf(doc),
     deliveryDate: new Date(doc.deliveryDate).toISOString(),
     labDetails: doc.labDetails ?? "",
     rateStatus: doc.rateStatus ?? undefined,
@@ -133,6 +147,8 @@ interface RepairDocLike extends Partial<RepairItemDocLike> {
   items?: RepairItemDocLike[] | null;
   status?: OrderStatus | null;
   createdAt: Date | string;
+  updatedAt?: Date | string;
+  deliveredAt?: Date | string | null;
   deliveryDate: Date | string;
   labDetails?: string | null;
   advancePayment?: { amount?: number | null; date?: Date | string | null } | null;
@@ -183,6 +199,7 @@ export function toRepairView(doc: RepairDocLike): RepairView {
     items: items.map(toRepairItemView),
     status: doc.status ?? "Pending",
     createdAt: new Date(doc.createdAt).toISOString(),
+    deliveredAt: deliveredAtOf(doc),
     deliveryDate: new Date(doc.deliveryDate).toISOString(),
     labDetails: doc.labDetails ?? "",
     advancePayment:

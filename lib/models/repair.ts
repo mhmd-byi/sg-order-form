@@ -53,6 +53,8 @@ const repairSchema = new Schema(
     },
     city: { type: String, enum: CITIES, required: true },
     status: { type: String, enum: ORDER_STATUSES, default: "Pending" },
+    // When it was handed to the customer: the board shows only the latest deliveries.
+    deliveredAt: { type: Date, default: null },
     // The handler takes the repair to an artisan (or elsewhere) and brings it back.
     assignedHandler: { type: Schema.Types.ObjectId, ref: "Staff", default: null },
     handlerStage: { type: String, enum: HANDLER_STAGES, default: null },

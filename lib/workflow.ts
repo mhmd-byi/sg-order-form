@@ -200,8 +200,14 @@ export async function patchWorkflow({
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const update: { status: OrderStatus; assignedArtisan?: string | null; artisanStage?: ArtisanStage | null } = {
+  const update: {
+    status: OrderStatus;
+    deliveredAt: Date | null;
+    assignedArtisan?: string | null;
+    artisanStage?: ArtisanStage | null;
+  } = {
     status: toStatus,
+    deliveredAt: toStatus === "Delivered" ? new Date() : null,
   };
   if (transition.assignedArtisan !== undefined) {
     update.assignedArtisan = transition.assignedArtisan;

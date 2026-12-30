@@ -63,6 +63,7 @@ export interface RepairView {
   items: RepairItemView[];
   status: OrderStatus;
   createdAt: string;
+  deliveredAt?: string; // only while Delivered
   deliveryDate: string;
   labDetails: string;
   advancePayment?: RepairAdvanceView;
@@ -81,6 +82,7 @@ export interface OrderView {
   items: OrderItemView[];
   status: OrderStatus;
   createdAt: string;
+  deliveredAt?: string; // only while Delivered
   deliveryDate: string;
   labDetails: string;
   rateStatus?: RateStatus;

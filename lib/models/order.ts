@@ -76,6 +76,8 @@ const orderSchema = new Schema(
       date: { type: Date },
     },
     status: { type: String, enum: ORDER_STATUSES, default: "Pending" },
+    // When it was handed to the customer: the board shows only the latest deliveries.
+    deliveredAt: { type: Date, default: null },
     assignedArtisan: { type: Schema.Types.ObjectId, ref: "Staff", default: null },
     artisanStage: { type: String, enum: ARTISAN_STAGES, default: null },
     dispatchMethod: { type: String, enum: DISPATCH_METHODS },
