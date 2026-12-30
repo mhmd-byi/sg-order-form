@@ -28,6 +28,11 @@ export async function AppHeader() {
           </Link>
           {canCreateOrders && <NewOrderLink />}
           {isAdmin && (
+            <Link href="/reports" className="hover:underline">
+              Reports
+            </Link>
+          )}
+          {isAdmin && (
             <Link href="/users" className="hover:underline">
               Users
             </Link>

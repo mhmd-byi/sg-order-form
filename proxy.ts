@@ -25,7 +25,8 @@ export async function proxy(request: NextRequest) {
     // Sessions from before multiple roles carry a single `role`.
     const user = { roles: rolesOf(payload as { roles?: StaffRole[]; role?: StaffRole }) };
 
-    if (pathname.startsWith("/users") && !hasRole(user, "admin")) {
+    // Users and Reports are admin only.
+    if ((pathname.startsWith("/users") || pathname.startsWith("/reports")) && !hasRole(user, "admin")) {
       return NextResponse.redirect(new URL(canSeeOrders(user) ? "/orders" : "/repairs", request.url));
     }
 

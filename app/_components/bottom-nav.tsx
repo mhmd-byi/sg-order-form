@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, CirclePlus, Users, Wrench } from "lucide-react";
+import { ChartColumn, ClipboardList, CirclePlus, Users, Wrench } from "lucide-react";
 
 const ORDERS_NAV_ITEM = { href: "/orders", label: "Orders", icon: ClipboardList };
 const REPAIRS_NAV_ITEM = { href: "/repairs", label: "Repairs", icon: Wrench };
 const NEW_ORDER_NAV_ITEM = { href: "/orders/new", label: "New Order", icon: CirclePlus };
 // Shorter than the header's "New Repair Order" so the label fits on a phone.
 const NEW_REPAIR_NAV_ITEM = { href: "/repairs/new", label: "New Repair", icon: CirclePlus };
+const REPORTS_NAV_ITEM = { href: "/reports", label: "Reports", icon: ChartColumn };
 const ADMIN_NAV_ITEM = { href: "/users", label: "Users", icon: Users };
 
 export function BottomNav({
@@ -27,7 +28,7 @@ export function BottomNav({
     // Someone who is only a handler works with repairs alone.
     repairsOnly ? REPAIRS_NAV_ITEM : ORDERS_NAV_ITEM,
     ...(canCreateOrders ? [inRepairs ? NEW_REPAIR_NAV_ITEM : NEW_ORDER_NAV_ITEM] : []),
-    ...(isAdmin ? [ADMIN_NAV_ITEM] : []),
+    ...(isAdmin ? [REPORTS_NAV_ITEM, ADMIN_NAV_ITEM] : []),
   ];
 
   // Match the item whose href is the longest matching path segment prefix,
