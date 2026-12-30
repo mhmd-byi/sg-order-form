@@ -90,7 +90,8 @@ export function PrintHeader({ copyLabel, title, number }: { copyLabel: string; t
 }
 
 // At most 2 photos, side by side, so each item stays one photo-row tall.
-export function PrintPhotos({ urls, alt }: { urls: string[]; alt: string }) {
+// `uncropped` (estimates) shows each whole picture at that height, so no figures are cut off.
+export function PrintPhotos({ urls, alt, uncropped = false }: { urls: string[]; alt: string; uncropped?: boolean }) {
   if (urls.length === 0) return <>—</>;
 
   return (
@@ -100,13 +101,35 @@ export function PrintPhotos({ urls, alt }: { urls: string[]; alt: string }) {
           key={photoIndex}
           src={url}
           alt={alt}
-          width={320}
-          height={320}
+          width={uncropped ? 640 : 320}
+          height={uncropped ? 640 : 320}
           loading="eager"
-          className="h-[30mm] w-[30mm] shrink-0 rounded-[0.5mm] object-cover"
+          className={
+            uncropped
+              ? "h-[30mm] w-auto max-w-[80mm] shrink-0 rounded-[0.5mm] object-contain"
+              : "h-[30mm] w-[30mm] shrink-0 rounded-[0.5mm] object-cover"
+          }
         />
       ))}
     </div>
+  );
+}
+
+// An item's estimate, on its own row under the item's row (nothing if it has none).
+// colSpan is the number of table columns after "#".
+export function PrintEstimateRow({ urls, alt, colSpan }: { urls: string[]; alt: string; colSpan: number }) {
+  if (urls.length === 0) return null;
+
+  return (
+    <tr className="align-top">
+      <td className={cell} />
+      <td className={cell} colSpan={colSpan}>
+        <div className="flex items-start gap-[2mm]">
+          <span className="text-[7.5pt] font-semibold uppercase tracking-wide text-zinc-500">Estimate</span>
+          <PrintPhotos urls={urls} alt={alt} uncropped />
+        </div>
+      </td>
+    </tr>
   );
 }
 

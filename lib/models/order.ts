@@ -25,6 +25,10 @@ const orderItemSchema = new Schema(
     // created before multi-photo support still have a photo to show.
     photoUrl: { type: String },
     photoUrls: { type: [String], default: [] },
+    // Estimate photos. Only admin and staff see them: select: false leaves them out of
+    // every query (artisan and handler pages, API replies) unless it asks for
+    // "+items.estimateUrls".
+    estimateUrls: { type: [String], default: [], select: false },
     videoUrl: { type: String },
     voiceNoteUrl: { type: String },
     labourType: { type: String, enum: LABOUR_TYPES },

@@ -29,6 +29,7 @@ export interface OrderItemView {
   sizeUnit?: SizeUnit;
   designDetails: string;
   photoUrls: string[];
+  estimateUrls: string[]; // empty for anyone but admin and staff
   videoUrl?: string;
   voiceNoteUrl?: string;
   labourType?: LabourType;
@@ -54,6 +55,7 @@ export interface RepairItemView {
   weightGrams?: number;
   repairDetails: string;
   photoUrls: string[];
+  estimateUrls: string[]; // empty for anyone but admin and staff
   voiceNoteUrl?: string;
 }
 

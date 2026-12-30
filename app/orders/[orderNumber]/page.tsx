@@ -31,7 +31,7 @@ export default async function OrderDetailPage({
   // The artisan list (admin only) is fetched alongside the order rather than
   // after it, saving a database round trip.
   const [doc, artisanDocs] = await Promise.all([
-    OrderModel.findOne({ orderNumber: Number(orderNumber) }).lean(),
+    OrderModel.findOne({ orderNumber: Number(orderNumber) }).select("+items.estimateUrls").lean(),
     hasRole(session, "admin")
       ? StaffModel.find(staffWithRole("artisan")).select("name username").sort({ name: 1 }).lean()
       : [],
@@ -229,6 +229,22 @@ export default async function OrderDetailPage({
                   )}
                   {item.voiceNoteUrl && <AudioPlayer src={item.voiceNoteUrl} />}
                 </div>
+                {item.estimateUrls.length > 0 && (
+                  <div className="mt-2">
+                    <p className="text-xs font-medium text-zinc-500">Estimate</p>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {item.estimateUrls.map((url, estimateIndex) => (
+                        <PhotoThumbnail
+                          key={estimateIndex}
+                          src={url}
+                          alt={`${item.itemType} estimate`}
+                          size={80}
+                          className="h-20 w-20 rounded-md object-cover"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ))}

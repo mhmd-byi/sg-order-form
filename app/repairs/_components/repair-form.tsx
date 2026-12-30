@@ -13,6 +13,7 @@ import {
   type Metal,
 } from "@/lib/constants";
 import { SignaturePad } from "@/app/orders/_components/signature-pad";
+import { PhotoPicker } from "@/app/orders/_components/photo-picker";
 import { repairCreateSchema } from "@/lib/validation/repair";
 import type { RepairView } from "@/lib/types";
 
@@ -24,6 +25,7 @@ interface ItemFormValue {
   weightGrams: number | "";
   repairDetails: string;
   photoUrls: string[];
+  estimateUrls: string[];
   voiceNoteUrl?: string;
 }
 
@@ -44,6 +46,7 @@ function createEmptyItem(): ItemFormValue {
     weightGrams: "",
     repairDetails: "",
     photoUrls: [],
+    estimateUrls: [],
     voiceNoteUrl: undefined,
   };
 }
@@ -68,10 +71,9 @@ const MAX_PHOTO_SIZE_BYTES = 1024 * 1024; // 1MB
 
 const inputClass =
   "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900";
-const pickerClass =
-  "cursor-pointer rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900";
 
 type MediaStatus = "compressing" | "uploading" | undefined;
+type PhotoList = "photoUrls" | "estimateUrls";
 
 // Creates a new repair, or edits the given one.
 export function RepairForm({ repair }: { repair?: RepairView }) {
@@ -80,7 +82,7 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
   // Built once, so the items keep the same ids across re-renders.
   const [defaultValues] = useState(() => toFormValues(repair));
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
-  // Per item and kind of file, keyed "<item id>:photoUrls" or "<item id>:voiceNoteUrl".
+  // Per item and kind of file, keyed "<item id>:photoUrls", ":estimateUrls" or ":voiceNoteUrl".
   const [mediaStatus, setMediaStatus] = useState<Record<string, MediaStatus>>({});
   // Saving while a file is still compressing or uploading would drop it.
   const isMediaBusy = Object.values(mediaStatus).some(Boolean);
@@ -120,6 +122,7 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
           weightGrams: item.weightGrams === "" ? undefined : item.weightGrams,
           repairDetails: item.repairDetails,
           photoUrls: item.photoUrls,
+          estimateUrls: item.estimateUrls,
           voiceNoteUrl: item.voiceNoteUrl,
         })),
         signatureUrl: signatureDataUrl ?? undefined,
@@ -149,9 +152,11 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
     setMediaStatus((prev) => ({ ...prev, [key]: status }));
   }
 
-  async function handlePhotoFilesChange(itemId: string, files: FileList | null) {
+  // Item photos and estimate photos upload the same way, each into its own list.
+  async function handlePhotoFilesChange(itemId: string, files: FileList | null, field: PhotoList) {
     if (!files || files.length === 0) return;
-    const statusKey = `${itemId}:photoUrls`;
+    const statusKey = `${itemId}:${field}`;
+    const namePrefix = field === "estimateUrls" ? "estimate" : "photo";
 
     setStatus(statusKey, "uploading");
     try {
@@ -173,13 +178,13 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
           }
           setStatus(statusKey, "uploading");
         }
-        const blob = await upload(`repairs/${itemId}-photo-${Date.now()}-${fileToUpload.name}`, fileToUpload, {
+        const blob = await upload(`repairs/${itemId}-${namePrefix}-${Date.now()}-${fileToUpload.name}`, fileToUpload, {
           access: "public",
           handleUploadUrl: "/api/upload",
         });
         uploadedUrls.push(blob.url);
       }
-      updateItem(itemId, (item) => ({ ...item, photoUrls: [...item.photoUrls, ...uploadedUrls] }));
+      updateItem(itemId, (item) => ({ ...item, [field]: [...item[field], ...uploadedUrls] }));
     } catch {
       toast.error("Upload failed");
     } finally {
@@ -411,66 +416,32 @@ export function RepairForm({ repair }: { repair?: RepairView }) {
                       />
                     </div>
 
-                    <div className="col-span-2">
-                      <label className="mb-1 block text-sm font-medium">Photos</label>
-                      <div className="flex flex-wrap gap-2">
-                        <label className={pickerClass}>
-                          Take photo
-                          <input
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            className="hidden"
-                            onChange={(e) => {
-                              handlePhotoFilesChange(item.id, e.target.files);
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
-                        <label className={pickerClass}>
-                          Upload photos
-                          <input
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            className="hidden"
-                            onChange={(e) => {
-                              handlePhotoFilesChange(item.id, e.target.files);
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
-                      </div>
-                      {mediaStatus[`${item.id}:photoUrls`] === "compressing" && (
-                        <p className="mt-1 text-xs text-zinc-500">Compressing…</p>
-                      )}
-                      {mediaStatus[`${item.id}:photoUrls`] === "uploading" && (
-                        <p className="mt-1 text-xs text-zinc-500">Uploading…</p>
-                      )}
-                      {item.photoUrls.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {item.photoUrls.map((url, photoIndex) => (
-                            <div key={photoIndex} className="relative">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={url} alt="" className="h-16 w-16 rounded-md object-cover" />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  itemsField.replaceValue(index, {
-                                    ...item,
-                                    photoUrls: item.photoUrls.filter((_, i) => i !== photoIndex),
-                                  })
-                                }
-                                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-zinc-900 text-xs text-white hover:bg-zinc-700"
-                                aria-label="Remove photo"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <PhotoPicker
+                      label="Photos"
+                      urls={item.photoUrls}
+                      status={mediaStatus[`${item.id}:photoUrls`]}
+                      onFiles={(files) => handlePhotoFilesChange(item.id, files, "photoUrls")}
+                      onRemove={(photoIndex) =>
+                        itemsField.replaceValue(index, {
+                          ...item,
+                          photoUrls: item.photoUrls.filter((_, i) => i !== photoIndex),
+                        })
+                      }
+                    />
+
+                    <PhotoPicker
+                      label="Estimate"
+                      hint="Only admin and staff can see this. It prints on both copies of the repair form."
+                      urls={item.estimateUrls}
+                      status={mediaStatus[`${item.id}:estimateUrls`]}
+                      onFiles={(files) => handlePhotoFilesChange(item.id, files, "estimateUrls")}
+                      onRemove={(photoIndex) =>
+                        itemsField.replaceValue(index, {
+                          ...item,
+                          estimateUrls: item.estimateUrls.filter((_, i) => i !== photoIndex),
+                        })
+                      }
+                    />
 
                     <div className="col-span-2">
                       <label className="mb-1 block text-sm font-medium">Voice note</label>

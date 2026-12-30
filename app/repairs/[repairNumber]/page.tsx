@@ -38,7 +38,7 @@ export default async function RepairDetailPage({
   // The handler and artisan lists are fetched alongside the repair rather than
   // after it, saving a database round trip.
   const [doc, handlerDocs, artisanDocs] = await Promise.all([
-    RepairModel.findOne({ repairNumber: Number(repairNumber) }).lean(),
+    RepairModel.findOne({ repairNumber: Number(repairNumber) }).select("+items.estimateUrls").lean(),
     StaffModel.find(staffWithRole("handler")).select("name").sort({ name: 1 }).lean(),
     StaffModel.find(staffWithRole("artisan")).select("name").sort({ name: 1 }).lean(),
   ]);
@@ -237,6 +237,22 @@ export default async function RepairDetailPage({
                 <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
                   {item.voiceNoteUrl && <AudioPlayer src={item.voiceNoteUrl} />}
                 </div>
+                {item.estimateUrls.length > 0 && (
+                  <div className="mt-2">
+                    <p className="text-xs font-medium text-zinc-500">Estimate</p>
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      {item.estimateUrls.map((url, estimateIndex) => (
+                        <PhotoThumbnail
+                          key={estimateIndex}
+                          src={url}
+                          alt={`${item.itemType} estimate`}
+                          size={80}
+                          className="h-20 w-20 rounded-md object-cover"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ))}

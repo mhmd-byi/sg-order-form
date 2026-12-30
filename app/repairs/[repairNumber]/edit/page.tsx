@@ -19,7 +19,7 @@ export default async function EditRepairPage({
   }
 
   await connectDB();
-  const doc = await RepairModel.findOne({ repairNumber: Number(repairNumber) }).lean();
+  const doc = await RepairModel.findOne({ repairNumber: Number(repairNumber) }).select("+items.estimateUrls").lean();
   if (!doc) {
     notFound();
   }

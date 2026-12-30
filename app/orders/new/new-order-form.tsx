@@ -22,6 +22,7 @@ import {
 import { orderCreateSchema } from "@/lib/validation/order";
 import type { OrderView } from "@/lib/types";
 import { SignaturePad } from "../_components/signature-pad";
+import { PhotoPicker } from "../_components/photo-picker";
 import { compressVideo, MAX_VIDEO_SIZE_BYTES } from "./compress-video";
 
 interface ItemFormValue {
@@ -34,6 +35,7 @@ interface ItemFormValue {
   sizeUnit: SizeUnit | "";
   designDetails: string;
   photoUrls: string[];
+  estimateUrls: string[];
   videoUrl?: string;
   voiceNoteUrl?: string;
   labourType: LabourType | "None";
@@ -65,6 +67,7 @@ function createEmptyItem(): ItemFormValue {
     sizeUnit: "",
     designDetails: "",
     photoUrls: [],
+    estimateUrls: [],
     videoUrl: undefined,
     voiceNoteUrl: undefined,
     labourType: "None",
@@ -105,6 +108,7 @@ const inputClass =
   "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm focus:border-brand focus:outline-none dark:border-zinc-700 dark:bg-zinc-900";
 
 type MediaField = "videoUrl" | "voiceNoteUrl";
+type PhotoList = "photoUrls" | "estimateUrls";
 
 // Creates a new order, or edits the given one.
 export function OrderForm({ order }: { order?: OrderView }) {
@@ -156,6 +160,7 @@ export function OrderForm({ order }: { order?: OrderView }) {
           sizeUnit: item.sizeUnit === "" ? undefined : item.sizeUnit,
           designDetails: item.designDetails,
           photoUrls: item.photoUrls,
+          estimateUrls: item.estimateUrls,
           videoUrl: item.videoUrl,
           voiceNoteUrl: item.voiceNoteUrl,
           labourType: item.labourType === "None" ? undefined : item.labourType,
@@ -192,12 +197,14 @@ export function OrderForm({ order }: { order?: OrderView }) {
     },
   });
 
-  async function handleMediaChange(
-    item: ItemFormValue,
-    field: MediaField,
-    file: File | undefined,
-    onChange: (next: ItemFormValue) => void,
-  ) {
+  // The item is looked up by id when an upload finishes, not captured when it
+  // starts: it may have changed meanwhile, e.g. an estimate added while a video
+  // was still compressing.
+  function updateItem(itemId: string, change: (item: ItemFormValue) => ItemFormValue) {
+    form.setFieldValue("items", (items) => items.map((item) => (item.id === itemId ? change(item) : item)));
+  }
+
+  async function handleMediaChange(item: ItemFormValue, field: MediaField, file: File | undefined) {
     if (!file) return;
     const statusKey = `${item.id}:${field}`;
 
@@ -226,7 +233,7 @@ export function OrderForm({ order }: { order?: OrderView }) {
         access: "public",
         handleUploadUrl: "/api/upload",
       });
-      onChange({ ...item, [field]: blob.url });
+      updateItem(item.id, (current) => ({ ...current, [field]: blob.url }));
     } catch {
       toast.error("Upload failed");
     } finally {
@@ -234,13 +241,11 @@ export function OrderForm({ order }: { order?: OrderView }) {
     }
   }
 
-  async function handlePhotoFilesChange(
-    item: ItemFormValue,
-    files: FileList | null,
-    onChange: (next: ItemFormValue) => void,
-  ) {
+  // Design photos and estimate photos upload the same way, each into its own list.
+  async function handlePhotoFilesChange(item: ItemFormValue, files: FileList | null, field: PhotoList) {
     if (!files || files.length === 0) return;
-    const statusKey = `${item.id}:photoUrl`;
+    const statusKey = `${item.id}:${field}`;
+    const namePrefix = field === "estimateUrls" ? "estimate" : "photo";
 
     setMediaStatus((prev) => ({ ...prev, [statusKey]: "uploading" }));
     try {
@@ -263,13 +268,13 @@ export function OrderForm({ order }: { order?: OrderView }) {
           }
           setMediaStatus((prev) => ({ ...prev, [statusKey]: "uploading" }));
         }
-        const blob = await upload(`orders/${item.id}-photo-${Date.now()}-${fileToUpload.name}`, fileToUpload, {
+        const blob = await upload(`orders/${item.id}-${namePrefix}-${Date.now()}-${fileToUpload.name}`, fileToUpload, {
           access: "public",
           handleUploadUrl: "/api/upload",
         });
         uploadedUrls.push(blob.url);
       }
-      onChange({ ...item, photoUrls: [...item.photoUrls, ...uploadedUrls] });
+      updateItem(item.id, (current) => ({ ...current, [field]: [...current[field], ...uploadedUrls] }));
     } catch {
       toast.error("Upload failed");
     } finally {
@@ -277,8 +282,13 @@ export function OrderForm({ order }: { order?: OrderView }) {
     }
   }
 
-  function removePhoto(item: ItemFormValue, photoIndex: number, onChange: (next: ItemFormValue) => void) {
-    onChange({ ...item, photoUrls: item.photoUrls.filter((_, i) => i !== photoIndex) });
+  function removePhoto(
+    item: ItemFormValue,
+    field: PhotoList,
+    photoIndex: number,
+    onChange: (next: ItemFormValue) => void,
+  ) {
+    onChange({ ...item, [field]: item[field].filter((_, i) => i !== photoIndex) });
   }
 
   return (
@@ -695,65 +705,26 @@ export function OrderForm({ order }: { order?: OrderView }) {
                       />
                     </div>
 
-                    <div className="col-span-2">
-                      <label className="mb-1 block text-sm font-medium">Design reference photos</label>
-                      <div className="flex flex-wrap gap-2">
-                        <label className="cursor-pointer rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
-                          Take photo
-                          <input
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            className="hidden"
-                            onChange={(e) => {
-                              handlePhotoFilesChange(item, e.target.files, (next) =>
-                                itemsField.replaceValue(index, next),
-                              );
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
-                        <label className="cursor-pointer rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
-                          Upload photos
-                          <input
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            className="hidden"
-                            onChange={(e) => {
-                              handlePhotoFilesChange(item, e.target.files, (next) =>
-                                itemsField.replaceValue(index, next),
-                              );
-                              e.target.value = "";
-                            }}
-                          />
-                        </label>
-                      </div>
-                      {mediaStatus[`${item.id}:photoUrl`] === "compressing" && (
-                        <p className="mt-1 text-xs text-zinc-500">Compressing…</p>
-                      )}
-                      {mediaStatus[`${item.id}:photoUrl`] === "uploading" && (
-                        <p className="mt-1 text-xs text-zinc-500">Uploading…</p>
-                      )}
-                      {item.photoUrls.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {item.photoUrls.map((url, photoIndex) => (
-                            <div key={photoIndex} className="relative">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={url} alt="" className="h-16 w-16 rounded-md object-cover" />
-                              <button
-                                type="button"
-                                onClick={() => removePhoto(item, photoIndex, (next) => itemsField.replaceValue(index, next))}
-                                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-zinc-900 text-xs text-white hover:bg-zinc-700"
-                                aria-label="Remove photo"
-                              >
-                                ×
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <PhotoPicker
+                      label="Design reference photos"
+                      urls={item.photoUrls}
+                      status={mediaStatus[`${item.id}:photoUrls`]}
+                      onFiles={(files) => handlePhotoFilesChange(item, files, "photoUrls")}
+                      onRemove={(photoIndex) =>
+                        removePhoto(item, "photoUrls", photoIndex, (next) => itemsField.replaceValue(index, next))
+                      }
+                    />
+
+                    <PhotoPicker
+                      label="Estimate"
+                      hint="Only admin and staff can see this. It prints on both copies of the order form."
+                      urls={item.estimateUrls}
+                      status={mediaStatus[`${item.id}:estimateUrls`]}
+                      onFiles={(files) => handlePhotoFilesChange(item, files, "estimateUrls")}
+                      onRemove={(photoIndex) =>
+                        removePhoto(item, "estimateUrls", photoIndex, (next) => itemsField.replaceValue(index, next))
+                      }
+                    />
 
                     <div>
                       <label className="mb-1 block text-sm font-medium">Design reference video</label>
@@ -765,11 +736,7 @@ export function OrderForm({ order }: { order?: OrderView }) {
                             accept="video/*"
                             capture="environment"
                             className="hidden"
-                            onChange={(e) =>
-                              handleMediaChange(item, "videoUrl", e.target.files?.[0], (next) =>
-                                itemsField.replaceValue(index, next),
-                              )
-                            }
+                            onChange={(e) => handleMediaChange(item, "videoUrl", e.target.files?.[0])}
                           />
                         </label>
                         <label className="cursor-pointer rounded-md border border-zinc-300 px-3 py-1.5 text-sm hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-900">
@@ -778,11 +745,7 @@ export function OrderForm({ order }: { order?: OrderView }) {
                             type="file"
                             accept="video/*"
                             className="hidden"
-                            onChange={(e) =>
-                              handleMediaChange(item, "videoUrl", e.target.files?.[0], (next) =>
-                                itemsField.replaceValue(index, next),
-                              )
-                            }
+                            onChange={(e) => handleMediaChange(item, "videoUrl", e.target.files?.[0])}
                           />
                         </label>
                       </div>
@@ -805,11 +768,7 @@ export function OrderForm({ order }: { order?: OrderView }) {
                         type="file"
                         accept="audio/*"
                         capture="user"
-                        onChange={(e) =>
-                          handleMediaChange(item, "voiceNoteUrl", e.target.files?.[0], (next) =>
-                            itemsField.replaceValue(index, next),
-                          )
-                        }
+                        onChange={(e) => handleMediaChange(item, "voiceNoteUrl", e.target.files?.[0])}
                         className="text-sm"
                       />
                       {mediaStatus[`${item.id}:voiceNoteUrl`] === "uploading" && (

@@ -12,6 +12,7 @@ const repairItemSchema = z.object({
   weightGrams: z.coerce.number().positive("Weight must be greater than 0").optional(),
   repairDetails: z.string().trim().min(1, "Describe what needs to be repaired"),
   photoUrls: z.array(z.url()).optional().default([]),
+  estimateUrls: z.array(z.url()).optional().default([]),
   voiceNoteUrl: z.url().optional(),
 });
 

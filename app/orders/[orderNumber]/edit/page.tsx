@@ -19,7 +19,7 @@ export default async function EditOrderPage({
   }
 
   await connectDB();
-  const doc = await OrderModel.findOne({ orderNumber: Number(orderNumber) }).lean();
+  const doc = await OrderModel.findOne({ orderNumber: Number(orderNumber) }).select("+items.estimateUrls").lean();
   if (!doc) {
     notFound();
   }

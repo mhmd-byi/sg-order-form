@@ -26,6 +26,7 @@ interface OrderDocLike {
     designDetails?: string | null;
     photoUrl?: string | null;
     photoUrls?: string[] | null;
+    estimateUrls?: string[] | null;
     videoUrl?: string | null;
     voiceNoteUrl?: string | null;
     labourType?: LabourType | null;
@@ -100,6 +101,7 @@ export function toOrderView(doc: OrderDocLike): OrderView {
       sizeUnit: item.sizeUnit ?? undefined,
       designDetails: item.designDetails ?? "",
       photoUrls: item.photoUrls && item.photoUrls.length > 0 ? item.photoUrls : item.photoUrl ? [item.photoUrl] : [],
+      estimateUrls: item.estimateUrls ?? [],
       videoUrl: item.videoUrl ?? undefined,
       voiceNoteUrl: item.voiceNoteUrl ?? undefined,
       labourType: item.labourType ?? undefined,
@@ -136,6 +138,7 @@ interface RepairItemDocLike {
   weightGrams?: number | null;
   repairDetails: string;
   photoUrls?: string[] | null;
+  estimateUrls?: string[] | null;
   voiceNoteUrl?: string | null;
 }
 
@@ -168,6 +171,7 @@ function toRepairItemView(item: RepairItemDocLike): RepairItemView {
     weightGrams: item.weightGrams ?? undefined,
     repairDetails: item.repairDetails,
     photoUrls: item.photoUrls ?? [],
+    estimateUrls: item.estimateUrls ?? [],
     voiceNoteUrl: item.voiceNoteUrl ?? undefined,
   };
 }

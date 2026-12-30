@@ -17,6 +17,10 @@ const repairItemSchema = new Schema(
     weightGrams: { type: Number, min: 0 },
     repairDetails: { type: String, required: true, trim: true },
     photoUrls: { type: [String], default: [] },
+    // Estimate photos. Only admin and staff see them: select: false leaves them out of
+    // every query (artisan and handler pages, API replies) unless it asks for
+    // "+items.estimateUrls".
+    estimateUrls: { type: [String], default: [], select: false },
     voiceNoteUrl: { type: String },
   },
   { _id: false },

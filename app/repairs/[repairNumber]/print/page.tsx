@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import { RepairModel } from "@/lib/models/repair";
@@ -8,6 +9,7 @@ import type { RepairView } from "@/lib/types";
 import {
   Field,
   PrintCopy,
+  PrintEstimateRow,
   PrintFooter,
   PrintHeader,
   PrintPhotos,
@@ -57,16 +59,19 @@ function RepairFormSheet({ repair, copyLabel }: { repair: RepairView; copyLabel:
         </thead>
         <tbody>
           {repair.items.map((item, index) => (
-            <tr key={index} className="align-top">
-              <td className={cell}>{index + 1}</td>
-              <td className={`${cell} font-medium`}>{item.itemType}</td>
-              <td className={cell}>{item.metal}</td>
-              <td className={cell}>{item.weightGrams ?? "—"}</td>
-              <td className={cell}>{item.repairDetails}</td>
-              <td className={cell}>
-                <PrintPhotos urls={item.photoUrls} alt={item.itemType} />
-              </td>
-            </tr>
+            <Fragment key={index}>
+              <tr className="align-top">
+                <td className={cell}>{index + 1}</td>
+                <td className={`${cell} font-medium`}>{item.itemType}</td>
+                <td className={cell}>{item.metal}</td>
+                <td className={cell}>{item.weightGrams ?? "—"}</td>
+                <td className={cell}>{item.repairDetails}</td>
+                <td className={cell}>
+                  <PrintPhotos urls={item.photoUrls} alt={item.itemType} />
+                </td>
+              </tr>
+              <PrintEstimateRow urls={item.estimateUrls} alt={`${item.itemType} estimate`} colSpan={5} />
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -89,7 +94,7 @@ export default async function RepairPrintPage({
   }
 
   await connectDB();
-  const doc = await RepairModel.findOne({ repairNumber: Number(repairNumber) }).lean();
+  const doc = await RepairModel.findOne({ repairNumber: Number(repairNumber) }).select("+items.estimateUrls").lean();
   if (!doc) {
     notFound();
   }

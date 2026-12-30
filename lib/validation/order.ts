@@ -20,6 +20,7 @@ export const orderItemSchema = z
     sizeUnit: z.enum(SIZE_UNITS).optional(),
     designDetails: z.string().optional().default(""),
     photoUrls: z.array(z.url()).optional().default([]),
+    estimateUrls: z.array(z.url()).optional().default([]),
     videoUrl: z.url().optional(),
     voiceNoteUrl: z.url().optional(),
     labourType: z.enum(LABOUR_TYPES).optional(),

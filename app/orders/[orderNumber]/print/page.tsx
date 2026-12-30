@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { notFound, redirect } from "next/navigation";
 import { connectDB } from "@/lib/db";
 import { OrderModel } from "@/lib/models/order";
@@ -8,6 +9,7 @@ import type { OrderView } from "@/lib/types";
 import {
   Field,
   PrintCopy,
+  PrintEstimateRow,
   PrintFooter,
   PrintHeader,
   PrintPhotos,
@@ -72,26 +74,29 @@ function OrderFormSheet({ order, copyLabel }: { order: OrderView; copyLabel: str
         </thead>
         <tbody>
           {order.items.map((item, index) => (
-            <tr key={index} className="align-top">
-              <td className={cell}>{index + 1}</td>
-              <td className={`${cell} font-medium`}>{item.itemType}</td>
-              <td className={cell}>
-                {item.metal} {item.purity}
-              </td>
-              <td className={cell}>{item.weightGrams}</td>
-              <td className={cell}>{item.size ? `${item.size}${item.sizeUnit ? ` ${item.sizeUnit}` : ""}` : "—"}</td>
-              <td className={cell}>
-                {item.labourType
-                  ? item.labourType === "Percentage"
-                    ? `${item.labourValue}%`
-                    : `₹${item.labourValue}`
-                  : "—"}
-              </td>
-              <td className={cell}>{item.designDetails || "—"}</td>
-              <td className={cell}>
-                <PrintPhotos urls={item.photoUrls} alt={item.itemType} />
-              </td>
-            </tr>
+            <Fragment key={index}>
+              <tr className="align-top">
+                <td className={cell}>{index + 1}</td>
+                <td className={`${cell} font-medium`}>{item.itemType}</td>
+                <td className={cell}>
+                  {item.metal} {item.purity}
+                </td>
+                <td className={cell}>{item.weightGrams}</td>
+                <td className={cell}>{item.size ? `${item.size}${item.sizeUnit ? ` ${item.sizeUnit}` : ""}` : "—"}</td>
+                <td className={cell}>
+                  {item.labourType
+                    ? item.labourType === "Percentage"
+                      ? `${item.labourValue}%`
+                      : `₹${item.labourValue}`
+                    : "—"}
+                </td>
+                <td className={cell}>{item.designDetails || "—"}</td>
+                <td className={cell}>
+                  <PrintPhotos urls={item.photoUrls} alt={item.itemType} />
+                </td>
+              </tr>
+              <PrintEstimateRow urls={item.estimateUrls} alt={`${item.itemType} estimate`} colSpan={7} />
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -114,7 +119,7 @@ export default async function OrderPrintPage({
   }
 
   await connectDB();
-  const doc = await OrderModel.findOne({ orderNumber: Number(orderNumber) }).lean();
+  const doc = await OrderModel.findOne({ orderNumber: Number(orderNumber) }).select("+items.estimateUrls").lean();
   if (!doc) {
     notFound();
   }
